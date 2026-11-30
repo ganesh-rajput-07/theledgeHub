@@ -1,4 +1,5 @@
 import logging
+import math
 from functools import lru_cache
 
 import pymupdf
@@ -29,9 +30,34 @@ def _engine():
     return engine
 
 
-def ocr_page(page: pymupdf.Page, dpi: int) -> str:
-    """Render a page to an image and read its text, dropping low-confidence lines."""
+def ocr_page_boxes(page: pymupdf.Page, dpi: int) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """OCR text lines with their bounding boxes in page points (x0, y0, x1, y1), low-confidence lines dropped."""
     image = page.get_pixmap(dpi=dpi, alpha=False).tobytes("png")
     result = _engine()(image)
-    lines = zip(result.txts or (), result.scores or (), strict=False)
-    return "\n".join(text for text, score in lines if score >= MIN_LINE_CONFIDENCE)
+    scale = 72.0 / dpi
+    boxes = result.boxes if result.boxes is not None else ()
+    lines = [
+        (t, b)
+        for t, sc, b in zip(result.txts or (), result.scores or (), boxes, strict=False)
+        if sc >= MIN_LINE_CONFIDENCE
+    ]
+    # Skewed scans: straighten the boxes by the median angle of the wide text lines, so a value at the far right
+    # of a line stays on the same row as its label at the far left.
+    angles = sorted(
+        math.atan2(b[1][1] - b[0][1], b[1][0] - b[0][0])
+        for _t, b in lines
+        if (b[1][0] - b[0][0]) > 3 * abs(b[3][1] - b[0][1])
+    )
+    angle = angles[len(angles) // 2] if angles and abs(angles[len(angles) // 2]) < 0.15 else 0.0
+    cos, sin = math.cos(-angle), math.sin(-angle)
+    out = []
+    for text, box in lines:
+        points = [(x * cos - y * sin, x * sin + y * cos) for x, y in box]
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        out.append((text, (min(xs) * scale, min(ys) * scale, max(xs) * scale, max(ys) * scale)))
+    return out
+
+
+def ocr_page(page: pymupdf.Page, dpi: int) -> str:
+    """Render a page to an image and read its text, dropping low-confidence lines."""
+    return "\n".join(text for text, _box in ocr_page_boxes(page, dpi))
