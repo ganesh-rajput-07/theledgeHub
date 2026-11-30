@@ -27,6 +27,7 @@ filetype==1.2.0
 # OCR for scanned PDFs
 pillow==13.0.0  # photo uploads: EXIF orientation + conversion to PDF
 rapidocr==3.10.0
+zxing-cpp==3.2.0.post1  # reads the signed QR code on GST e-invoices
 onnxruntime==1.31.1
 
 # ---- Embeddings: Local CPU ----
