@@ -55,8 +55,8 @@ Originals are **never changed**: every tool creates a new document, which is pro
 ### 2.3 Invoice extraction & review
 | Feature | What it does |
 | --- | --- |
-| Extraction | Reads vendor, vendor GSTIN, buyer, buyer GSTIN, invoice no., date, subtotal, tax, total |
-| Reader | Fast rule-based reader for Indian GST invoices; optional AI model for names and unusual layouts |
+| Extraction | Reads vendor, vendor GSTIN, buyer, buyer GSTIN, invoice no., date, place of supply, taxable value, CGST, SGST/UTGST, IGST, tax total, round-off, total, IRN, plus every **line item** (description, HSN/SAC, qty, rate, GST %, amount; GST rates from the HSN summary when items don't print them) |
+| Reader | **Rule-based Indian invoice reader, no AI needed**: page layout (value right of or below its label, side-by-side Bill to / Ship to), hundreds of label wordings with OCR-typo tolerance, amounts chosen so subtotal + tax + round-off = total, amount in words, "for <firm> / Authorised Signatory" check, OCR GSTIN repair, signed **e-invoice QR** (exact GSTINs, number, date, total, IRN). An AI model, if connected, only fills fields the rules couldn't find. Measured: 100% of fields on 100 generated invoices in 5 layouts incl. scans (old reader: 35%); real invoices still to be measured |
 | Review screen | PDF on the left, extracted fields on the right, problems shown next to the field |
 | Corrections | Edit any field; **every change is recorded** (who, when, old → new value) |
 | Approval | Approve only when there are no errors; editing an approved invoice sends it back to review |
@@ -183,7 +183,7 @@ Sample files (`truth.json` has the correct values):
 | `invoice_01.pdf` | Clean digital invoice |
 | `invoice_02.pdf` | Clean invoice; **its WhatsApp photo is a duplicate** |
 | `invoice_03.pdf` | Scanned invoice (OCR), large amount |
-| `invoice_04.pdf` | **Wrong GST amount: NOT caught yet** (needs line-item checks, see §7) |
+| `invoice_04.pdf` | **Wrong GST rate**: caught ("Tax charged is 38,074.70, but the items' GST rates (12%, 5%) give 25,383.14") |
 | `invoice_05.pdf` | **Wrong total**: caught ("total says … but subtotal + tax is …") |
 | `invoice_06.pdf` | Scanned **duplicate of invoice_01**: caught |
 | `whatsapp-photo-invoice.png` | Phone photo → PDF → OCR → caught as duplicate of invoice_02 |
@@ -198,7 +198,7 @@ duplicate photo → rules ("billed to this client" + custom rule) → approve �
 
 - **Extraction accuracy is measured on generated invoices only.** Real invoices (crumpled photos, stamps, handwriting,
   Gujarati) will score lower. Measure on real client invoices before promising numbers.
-- **Totals only**: no line items, HSN or CGST/SGST/IGST split yet, so a wrong GST *rate* is not detected
+- **Wrong GST rate is now caught** (`invoice_04.pdf`): the tax charged is checked against each item's amount × GST rate. It still needs the rate printed on the invoice (per item or in the HSN summary); the reader does not look up HSN rate tables
   (`invoice_04.pdf`).
 - **Output is Excel**, not Tally entries; no GSTR-2B reconciliation yet.
 - Page tools work on PDFs and photos only (not DOCX/TXT); iPhone HEIC photos are not accepted (WhatsApp sends JPEG).
@@ -209,10 +209,10 @@ duplicate photo → rules ("billed to this client" + custom rule) → approve �
 
 ## 7. Roadmap (from the gap analysis)
 
-1. **Tax breakdown**: line items, HSN, CGST/SGST/IGST, rate checks, intra/inter-state check from GSTIN state codes.
+1. ~~Line items, HSN, per-rate tax checks~~ (done 30 Nov 2026).
 2. **Tally export**: Tally-importable XML with per-client ledger mapping.
 3. **GSTR-2B reconciliation**: matched / amount differs / missing in 2B (credit at risk) / missing in books, plus
    vendor and client reminders.
-4. E-invoice QR reading · bank statements · WhatsApp/email intake · per-client monthly checklist.
+4. Bank statements · WhatsApp/email intake · per-client monthly checklist. (E-invoice QR reading is done.)
 
 Order to be decided by real CA conversations ([CA-pain-discovery.md](CA-pain-discovery.md)).

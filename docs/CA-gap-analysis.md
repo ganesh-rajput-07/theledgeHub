@@ -31,10 +31,10 @@ _Last updated: 4 Nov 2026. Update the **Status** columns as features ship._
 
 | # | Gap | Why it matters | Status |
 | --- | --- | --- | --- |
-| 1 | **Tax breakdown**: CGST / SGST / IGST, rate, HSN, line items; intra/inter-state check from GSTIN state codes | Needed by both the Tally export and 2B reconciliation; the state check catches wrongly charged tax | ☐ Not started |
+| 1 | **Tax breakdown**: CGST / SGST / IGST, rate, HSN, line items; intra/inter-state check from GSTIN state codes | Needed by both the Tally export and 2B reconciliation; the state check catches wrongly charged tax | ✅ Done (30 Nov 2026): CGST/SGST/IGST, round-off, place of supply, line items with HSN and GST rate, per-rate tax check, intra/inter-state check |
 | 2 | **Tally export** (Tally-importable XML) + **ledger mapping** (vendor → ledger, remembered per client) | Without it our output is re-typed by hand and the time saving disappears. #1 reason to lose a deal | ☐ Not started |
 | 3 | **GSTR-2B reconciliation**: upload 2B, match against approved invoices → matched / amount differs / missing in 2B (ITC at risk) / missing in books | Monthly, recurring, painful, so a reason for a monthly subscription. Our validated data is ready for it | ☐ Not started |
-| 4 | **E-invoice QR code reading** (GSTIN, invoice no., date, value from the signed QR) | Exact data with no OCR guesswork. Quick win | ☐ Not started |
+| 4 | **E-invoice QR code reading** (GSTIN, invoice no., date, value from the signed QR) | Exact data with no OCR guesswork. Quick win | ✅ Done (30 Nov 2026) |
 | 5 | **Bank statements**: PDF → transactions → ledger suggestions → Tally | Second-biggest data-entry chore; competitors sell it | ☐ Not started |
 | 6 | **CA practice features**: client master (GSTIN, PAN, FY), monthly per-client checklist (books / 2B / GSTR-1 / 3B), deadline reminders, document collection via **WhatsApp / email** | Clients send bills on WhatsApp; firms track dozens of clients' deadlines | ☐ Not started |
 | 7 | **More document types**: sales invoices (GSTR-1), credit / debit notes, expense bills, handwritten bills | Completes the books, not just purchases | ☐ Not started |

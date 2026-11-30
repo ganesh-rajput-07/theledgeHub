@@ -97,8 +97,8 @@ From [CA-gap-analysis.md](CA-gap-analysis.md):
 
 | # | Item | Why |
 | --- | --- | --- |
-| 1 | **Line items, HSN, per-rate GST checks** | Catches a wrong GST rate (the invoice_04 gap); enables rate-wise purchase ledgers in Tally |
-| 2 | **E-invoice QR reading** | Exact data from the signed QR, no OCR guesswork. Quick win |
+| 1 | ~~Line items, HSN, per-rate GST checks~~ | ✅ Done 30 Nov 2026: catches a wrong GST rate (invoice_04); enables rate-wise purchase ledgers in Tally |
+| 2 | ~~E-invoice QR reading~~ | ✅ Done 30 Nov 2026 |
 | 3 | **Bank statements** → transactions → ledger suggestions → Tally | Second-biggest data-entry chore |
 | 4 | **Practice features:** client master (GSTIN, PAN, FY), monthly checklist per client, deadline reminders | Firms track dozens of clients' deadlines |
 | 5 | **Document collection** via WhatsApp / email inbox, filed into the right client automatically | Clients send bills on WhatsApp at month-end (H2) |
@@ -121,8 +121,8 @@ From [CA-gap-analysis.md](CA-gap-analysis.md):
 
 ## Known limits today (keep honest in demos)
 
-- Wrong GST amount/rate is not caught (totals only).
+- A wrong GST rate is caught only when the invoice prints the rate (per item or in the HSN summary).
 - Output is Excel; no Tally, no GSTR-2B yet.
-- Accuracy measured on generated invoices only.
+- Accuracy measured on generated invoices only (100% of fields on 100 invoices in 5 layouts incl. scans); real invoices still to be measured.
 - Q&A needs an AI provider key for real answers.
 - The app runs from the terminal until the installer exists.
