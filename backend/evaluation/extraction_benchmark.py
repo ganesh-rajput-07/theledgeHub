@@ -20,7 +20,8 @@ from pathlib import Path
 
 from app.core.config import get_settings
 from app.extraction.extractor import llm_extract, merge
-from app.extraction.invoice import extract_invoice
+from app.extraction.india.reader import read
+from app.extraction.india.source import Source
 from app.extraction.schema import INVOICE
 from app.extraction.values import parse_amount, parse_date
 from app.ingestion.extractors import extract
@@ -41,6 +42,10 @@ def read_text(path: Path) -> tuple[str, bool, float]:
     return "\n".join(p.text for p in pages), any(p.ocr for p in pages), time.perf_counter() - start
 
 
+def _rules(text: str) -> dict:
+    return read(Source.from_text(text)).values
+
+
 # ---------------------------------------------------------------- scoring
 def matches(field: str, got, want) -> bool:
     if got in (None, ""):
@@ -55,8 +60,9 @@ def matches(field: str, got, want) -> bool:
 
 def score(rows: list[dict], truths: list[dict], key: str) -> dict[str, float]:
     return {
-        field: sum(matches(field, (row[key] or {}).get(field), truth[field]) for row, truth in zip(rows, truths,
-                                                                                                   strict=True))
+        field: sum(
+            matches(field, (row[key] or {}).get(field), truth[field]) for row, truth in zip(rows, truths, strict=True)
+        )
         / len(rows)
         for field in FIELDS
     }
@@ -90,7 +96,7 @@ def main() -> None:
         ocr_seconds += seconds if used_ocr else 0
     print(f"text/OCR: {sum(t['scanned'] for t in truths)} scans took {ocr_seconds:.1f}s total")
 
-    rows = [{"regex": extract_invoice(text)} for text in texts]
+    rows = [{"regex": _rules(text)} for text in texts]
     report = {"invoices": len(truths), "results": {}}
     regex_accuracy = score(rows, truths, "regex")
     print_table("regex baseline (no LLM)", regex_accuracy, 0.0)
@@ -125,7 +131,10 @@ def main() -> None:
                 accuracy = score(rows, truths, strategy)
                 print_table(f"{model} - {strategy} (unparseable replies: {parse_failures})", accuracy, per_doc)
                 report["results"][f"{model}:{strategy}"] = {
-                    "accuracy": accuracy, "seconds_per_doc": per_doc, "unparseable": parse_failures}
+                    "accuracy": accuracy,
+                    "seconds_per_doc": per_doc,
+                    "unparseable": parse_failures,
+                }
 
     out = HERE / "results"
     out.mkdir(exist_ok=True)

@@ -1,0 +1,2578 @@
+[
+ {
+  "file": "inv_01.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Date",
+   "buyer": "M/s.",
+   "ship": "Consignee (Ship to)",
+   "sub": "Value of Supply",
+   "total": "Amount Payable",
+   "round": "R/Off",
+   "cgst": "Central Tax",
+   "sgst": "SGST",
+   "igst": "I.G.S.T.",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place Of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "SHREE GANESH TEXTILES",
+  "vendor_gstin": "29ENRIW6804L3Z6",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "29MHECF2478H3ZL",
+  "invoice_number": "GT/26-27/227",
+  "invoice_date": "2026-08-27",
+  "subtotal": 780470.74,
+  "cgst": 39254.87,
+  "sgst": 39254.87,
+  "igst": null,
+  "tax_total": 78509.74,
+  "round_off": -0.48,
+  "total": 858980.0,
+  "irn": "216fdaeeb975729fae923d5a4fd12aabfe228f219e9cb0eb53f16947ccf25ec8",
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 45,
+    "rate": 1312.26,
+    "gst_rate": 18,
+    "amount": 59051.7
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 36,
+    "rate": 737.18,
+    "gst_rate": 12,
+    "amount": 26538.48
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 283,
+    "rate": 1285.07,
+    "gst_rate": 5,
+    "amount": 363674.81
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 290,
+    "rate": 388.93,
+    "gst_rate": 18,
+    "amount": 112789.7
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 115,
+    "rate": 1899.27,
+    "gst_rate": 12,
+    "amount": 218416.05
+   }
+  ]
+ },
+ {
+  "file": "inv_02.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice No",
+   "date": "Date of Invoice",
+   "buyer": "Customer Name",
+   "ship": "Consignee (Ship to)",
+   "sub": "Taxable Value",
+   "total": "Grand Total",
+   "round": "R/Off",
+   "cgst": "Central Tax",
+   "sgst": "S.G.S.T.",
+   "igst": "IGST",
+   "words": "Rupees",
+   "pos": "Place of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Om Sai Enterprises",
+  "vendor_gstin": "08GTMEU4132L3ZJ",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "33LPDDP7634P2ZP",
+  "invoice_number": "GT27463",
+  "invoice_date": "2026-06-23",
+  "subtotal": 341326.23,
+  "cgst": null,
+  "sgst": null,
+  "igst": 61438.72,
+  "tax_total": 61438.72,
+  "round_off": 0.05,
+  "total": 402765.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 287,
+    "rate": 1189.29,
+    "gst_rate": 18,
+    "amount": 341326.23
+   }
+  ]
+ },
+ {
+  "file": "inv_03.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice Ref. No.",
+   "date": "Bill Date",
+   "buyer": "Party Details",
+   "ship": "Shipped To",
+   "sub": "Taxable Amount",
+   "total": "Final Amount",
+   "round": "R/Off",
+   "cgst": "Output CGST",
+   "sgst": "SGST/UTGST",
+   "igst": "Output IGST",
+   "words": "Rupees",
+   "pos": "Place of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Desai Machine Tools LLP",
+  "vendor_gstin": "33DHPGK3348P3Z5",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "33TAPUL1389V1ZU",
+  "invoice_number": "INV-8481",
+  "invoice_date": "2024-04-15",
+  "subtotal": 1583957.72,
+  "cgst": 120438.88,
+  "sgst": 120438.88,
+  "igst": null,
+  "tax_total": 240877.76,
+  "round_off": null,
+  "total": 1824835.48,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 183,
+    "rate": 2320.37,
+    "gst_rate": 18,
+    "amount": 424627.71
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 273,
+    "rate": 1633.87,
+    "gst_rate": 18,
+    "amount": 446046.51
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 258,
+    "rate": 1002.4,
+    "gst_rate": 18,
+    "amount": 258619.2
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 115,
+    "rate": 1847.42,
+    "gst_rate": 12,
+    "amount": 212453.3
+   },
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 100,
+    "rate": 2422.11,
+    "gst_rate": 5,
+    "amount": 242211.0
+   }
+  ]
+ },
+ {
+  "file": "inv_04.pdf",
+  "layout": "portal",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Invoice Number",
+   "date": "Billing Date",
+   "buyer": "M/s.",
+   "ship": "Ship To",
+   "sub": "Sub Total",
+   "total": "Grand Total",
+   "round": "Round Off",
+   "cgst": "CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "Integrated Tax",
+   "words": "Total in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Rao Logistics Services",
+  "vendor_gstin": "27AIGJQ3940Y3ZE",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "07KIRNE0997X2ZR",
+  "invoice_number": "RLS78201",
+  "invoice_date": "2025-09-27",
+  "subtotal": 818558.1,
+  "cgst": null,
+  "sgst": null,
+  "igst": 174967.4,
+  "tax_total": 174967.4,
+  "round_off": 0.5,
+  "total": 993526.0,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 206,
+    "rate": 2235.19,
+    "gst_rate": 18,
+    "amount": 460449.14
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 44,
+    "rate": 2179.9,
+    "gst_rate": 18,
+    "amount": 95915.6
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 88,
+    "rate": 2979.47,
+    "gst_rate": 18,
+    "amount": 262193.36
+   }
+  ]
+ },
+ {
+  "file": "inv_05.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Date of Invoice",
+   "buyer": "Bill to Party",
+   "ship": "Details of Consignee (Shipped to)",
+   "sub": "Sub Total",
+   "total": "Net Payable",
+   "round": "Rounded Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST",
+   "igst": "Integrated Tax",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place Of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Om Sai Enterprises",
+  "vendor_gstin": "33TPOQL8019Z2Z2",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "33NPUHX2906H1ZJ",
+  "invoice_number": "SG/8936",
+  "invoice_date": "2027-01-18",
+  "subtotal": 559397.72,
+  "cgst": 50345.79,
+  "sgst": 50345.79,
+  "igst": null,
+  "tax_total": 100691.58,
+  "round_off": null,
+  "total": 660089.3,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 196,
+    "rate": 2854.07,
+    "gst_rate": 18,
+    "amount": 559397.72
+   }
+  ]
+ },
+ {
+  "file": "inv_06.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Dated",
+   "buyer": "Billed To",
+   "ship": "Consignee (Ship to)",
+   "sub": "Taxable Amt.",
+   "total": "Bill Amount",
+   "round": "Less: Round Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "Output SGST",
+   "igst": "Integrated Tax",
+   "words": "Total in Words",
+   "pos": "State of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "R. K. Polymers Private Limited",
+  "vendor_gstin": "27DQUQO3034A2ZQ",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "29WSIFB8876B2ZH",
+  "invoice_number": "GT/25-26/376",
+  "invoice_date": "2025-10-28",
+  "subtotal": 1309077.4,
+  "cgst": null,
+  "sgst": null,
+  "igst": 204861.11,
+  "tax_total": 204861.11,
+  "round_off": null,
+  "total": 1513938.51,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 159,
+    "rate": 2688.95,
+    "gst_rate": 18,
+    "amount": 427543.05
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 269,
+    "rate": 246.39,
+    "gst_rate": 18,
+    "amount": 66278.91
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 115,
+    "rate": 2494.88,
+    "gst_rate": 18,
+    "amount": 286911.2
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 198,
+    "rate": 1472.88,
+    "gst_rate": 18,
+    "amount": 291630.24
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 200,
+    "rate": 1183.57,
+    "gst_rate": 5,
+    "amount": 236714.0
+   }
+  ]
+ },
+ {
+  "file": "inv_07.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Invoice Dt.",
+   "buyer": "Customer Name",
+   "ship": "Ship To",
+   "sub": "Sub Total",
+   "total": "G. Total",
+   "round": "Rounding Off",
+   "cgst": "CGST Amt",
+   "sgst": "S.G.S.T.",
+   "igst": "Integrated Tax",
+   "words": "Total in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Rao Logistics Services",
+  "vendor_gstin": "08GIDBZ1746J2ZE",
+  "buyer_name": "Bhavsar & Co.",
+  "buyer_gstin": "27KQVFO4735C2ZR",
+  "invoice_number": "RLS55094",
+  "invoice_date": "2026-09-28",
+  "subtotal": 66542.0,
+  "cgst": null,
+  "sgst": null,
+  "igst": 3327.1,
+  "tax_total": 3327.1,
+  "round_off": null,
+  "total": 69869.1,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 40,
+    "rate": 1663.55,
+    "gst_rate": 5,
+    "amount": 66542.0
+   }
+  ]
+ },
+ {
+  "file": "inv_08.pdf",
+  "layout": "trader",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Invoice Ref. No.",
+   "date": "Bill Date",
+   "buyer": "Invoice To",
+   "ship": "Delivery Address",
+   "sub": "Taxable Amt.",
+   "total": "Invoice Total",
+   "round": "Round off (+/-)",
+   "cgst": "Output CGST",
+   "sgst": "SGST/UTGST",
+   "igst": "IGST Amt",
+   "words": "Amount in Words",
+   "pos": "Place of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Jain Diamond Tools LLP",
+  "vendor_gstin": "24ZXGUP3614J1ZH",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "27STYHD7969U1ZZ",
+  "invoice_number": "GT66278",
+  "invoice_date": "2026-10-21",
+  "subtotal": 593399.04,
+  "cgst": null,
+  "sgst": null,
+  "igst": 99758.16,
+  "tax_total": 99758.16,
+  "round_off": -0.2,
+  "total": 693157.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 51,
+    "rate": 498.09,
+    "gst_rate": 18,
+    "amount": 25402.59
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 210,
+    "rate": 2144.93,
+    "gst_rate": 18,
+    "amount": 450435.3
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 45,
+    "rate": 2612.47,
+    "gst_rate": 12,
+    "amount": 117561.15
+   }
+  ]
+ },
+ {
+  "file": "inv_09.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice No",
+   "date": "Bill Date",
+   "buyer": "Billed To",
+   "ship": "Delivery Address",
+   "sub": "Value of Supply",
+   "total": "Net Payable",
+   "round": "Rounding Off",
+   "cgst": "CGST Amt",
+   "sgst": "SGST",
+   "igst": "I.G.S.T.",
+   "words": "Total in Words",
+   "pos": "POS",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Krishna Synthetics",
+  "vendor_gstin": "07AYKPV8211E3Z6",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "33UTCPS7979A2ZW",
+  "invoice_number": "T-8859",
+  "invoice_date": "2026-04-02",
+  "subtotal": 1560592.9,
+  "cgst": null,
+  "sgst": null,
+  "igst": 279210.54,
+  "tax_total": 279210.54,
+  "round_off": -0.44,
+  "total": 1839803.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 268,
+    "rate": 2763.22,
+    "gst_rate": 18,
+    "amount": 740542.96
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 42,
+    "rate": 531.26,
+    "gst_rate": 18,
+    "amount": 22312.92
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 162,
+    "rate": 2625.65,
+    "gst_rate": 18,
+    "amount": 425355.3
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 132,
+    "rate": 2606.91,
+    "gst_rate": 18,
+    "amount": 344112.12
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 16,
+    "rate": 1766.85,
+    "gst_rate": 12,
+    "amount": 28269.6
+   }
+  ]
+ },
+ {
+  "file": "inv_10.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice No",
+   "date": "Invoice Date",
+   "buyer": "Buyer (Bill to)",
+   "ship": "Deliver To",
+   "sub": "Sub Total",
+   "total": "Total Amount",
+   "round": "Round Off",
+   "cgst": "CGST Amt",
+   "sgst": "Output SGST",
+   "igst": "Output IGST",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Krishna Synthetics",
+  "vendor_gstin": "24TEJGR3820G3ZJ",
+  "buyer_name": "Orbit Retail LLP",
+  "buyer_gstin": "24YRVIZ4065P1ZA",
+  "invoice_number": "684",
+  "invoice_date": "2024-07-07",
+  "subtotal": 375833.6,
+  "cgst": 21625.06,
+  "sgst": 21625.06,
+  "igst": null,
+  "tax_total": 43250.12,
+  "round_off": 0.28,
+  "total": 419084.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 214,
+    "rate": 1632.74,
+    "gst_rate": 12,
+    "amount": 349406.36
+   },
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 9,
+    "rate": 2936.36,
+    "gst_rate": 5,
+    "amount": 26427.24
+   }
+  ]
+ },
+ {
+  "file": "inv_11.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice No",
+   "date": "Invoice Dt.",
+   "buyer": "Customer",
+   "ship": "Details of Consignee (Shipped to)",
+   "sub": "Basic Amount",
+   "total": "Grand Total",
+   "round": "Round off (+/-)",
+   "cgst": "CGST",
+   "sgst": "SGST/UTGST",
+   "igst": "Integrated Tax",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Jain Diamond Tools LLP",
+  "vendor_gstin": "33YPDMC1916M1ZO",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "33FFBWZ0492I2ZP",
+  "invoice_number": "924",
+  "invoice_date": "2026-12-31",
+  "subtotal": 381857.6,
+  "cgst": 34367.18,
+  "sgst": 34367.18,
+  "igst": null,
+  "tax_total": 68734.36,
+  "round_off": null,
+  "total": 450591.96,
+  "irn": "a94bfd4dc0ce442001aaa4c6a2b7e1cd411b6e6e0459f27e02a95adb1cae7c80",
+  "trap": null,
+  "items": [
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 160,
+    "rate": 2386.61,
+    "gst_rate": 18,
+    "amount": 381857.6
+   }
+  ]
+ },
+ {
+  "file": "inv_12.pdf",
+  "layout": "zoho",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Inv No",
+   "date": "Dated",
+   "buyer": "Party Details",
+   "ship": "Ship To",
+   "sub": "Taxable Value",
+   "total": "Invoice Total",
+   "round": "Round Off",
+   "cgst": "CGST Amt",
+   "sgst": "SGST/UTGST",
+   "igst": "IGST",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "R. K. Polymers Private Limited",
+  "vendor_gstin": "27UJPTZ6422H1ZS",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "29DXUZS0849U3Z7",
+  "invoice_number": "SG/2483",
+  "invoice_date": "2026-04-01",
+  "subtotal": 566613.78,
+  "cgst": null,
+  "sgst": null,
+  "igst": 95950.98,
+  "tax_total": 95950.98,
+  "round_off": 0.24,
+  "total": 662565.0,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 91,
+    "rate": 364.36,
+    "gst_rate": 18,
+    "amount": 33156.76
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 293,
+    "rate": 1338.14,
+    "gst_rate": 18,
+    "amount": 392075.02
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 235,
+    "rate": 32.2,
+    "gst_rate": 18,
+    "amount": 7567.0
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 220,
+    "rate": 608.25,
+    "gst_rate": 12,
+    "amount": 133815.0
+   }
+  ]
+ },
+ {
+  "file": "inv_13.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Date of Issue",
+   "buyer": "Bill to Party",
+   "ship": "Consignee (Ship to)",
+   "sub": "Taxable Value",
+   "total": "Total Amount",
+   "round": "Round off (+/-)",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST",
+   "igst": "Integrated Tax",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Mehta Dyeing & Printing Mills",
+  "vendor_gstin": "07GZIBW1369O2Z3",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "27BIODN7377X1ZA",
+  "invoice_number": "7052",
+  "invoice_date": "2026-08-13",
+  "subtotal": 1174869.1,
+  "cgst": null,
+  "sgst": null,
+  "igst": 181312.96,
+  "tax_total": 181312.96,
+  "round_off": -0.06,
+  "total": 1356182.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 173,
+    "rate": 2502.32,
+    "gst_rate": 18,
+    "amount": 432901.36
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 155,
+    "rate": 2169.04,
+    "gst_rate": 12,
+    "amount": 336201.2
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 157,
+    "rate": 2083.97,
+    "gst_rate": 18,
+    "amount": 327183.29
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 1,
+    "rate": 1726.29,
+    "gst_rate": 18,
+    "amount": 1726.29
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 64,
+    "rate": 1200.89,
+    "gst_rate": 5,
+    "amount": 76856.96
+   }
+  ]
+ },
+ {
+  "file": "inv_14.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv No",
+   "date": "Invoice Dt.",
+   "buyer": "Buyer (Bill to)",
+   "ship": "Ship To",
+   "sub": "Taxable Value",
+   "total": "Amount Payable",
+   "round": "Rounding Off",
+   "cgst": "Central Tax",
+   "sgst": "Output SGST",
+   "igst": "Output IGST",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Rao Logistics Services",
+  "vendor_gstin": "29UBMMS8008H1ZR",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "24AOTUW0836Y3Z6",
+  "invoice_number": "12",
+  "invoice_date": "2026-07-21",
+  "subtotal": 340652.72,
+  "cgst": null,
+  "sgst": null,
+  "igst": 61317.49,
+  "tax_total": 61317.49,
+  "round_off": null,
+  "total": 401970.21,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 193,
+    "rate": 1765.04,
+    "gst_rate": 18,
+    "amount": 340652.72
+   }
+  ]
+ },
+ {
+  "file": "inv_15.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice Number",
+   "date": "Date of Issue",
+   "buyer": "Sold To",
+   "ship": "Delivery Address",
+   "sub": "Total Taxable Value",
+   "total": "Invoice Total",
+   "round": "Rounding Off",
+   "cgst": "CGST",
+   "sgst": "SGST",
+   "igst": "I.G.S.T.",
+   "words": "Amount in Words",
+   "pos": "State of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "SHREE GANESH TEXTILES",
+  "vendor_gstin": "27CNGPW2843A3ZX",
+  "buyer_name": "Orbit Retail LLP",
+  "buyer_gstin": "27CPVKY8988O1Z5",
+  "invoice_number": "INV-26-27/785",
+  "invoice_date": "2026-09-21",
+  "subtotal": 474948.34,
+  "cgst": 38547.22,
+  "sgst": 38547.22,
+  "igst": null,
+  "tax_total": 77094.44,
+  "round_off": null,
+  "total": 552042.78,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 198,
+    "rate": 605.79,
+    "gst_rate": 5,
+    "amount": 119946.42
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 292,
+    "rate": 1215.76,
+    "gst_rate": 18,
+    "amount": 355001.92
+   }
+  ]
+ },
+ {
+  "file": "inv_16.pdf",
+  "layout": "tally",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Document No.",
+   "date": "Invoice Dt.",
+   "buyer": "Bill to Party",
+   "ship": "Deliver To",
+   "sub": "Assessable Value",
+   "total": "Total Invoice Value",
+   "round": "R/Off",
+   "cgst": "CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "IGST",
+   "words": "Total in Words",
+   "pos": "State of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Rao Logistics Services",
+  "vendor_gstin": "07FLYTZ3750K3ZM",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "29IATAZ3276I1Z9",
+  "invoice_number": "560",
+  "invoice_date": "2025-10-01",
+  "subtotal": 664003.7,
+  "cgst": null,
+  "sgst": null,
+  "igst": 92479.35,
+  "tax_total": 92479.35,
+  "round_off": -0.05,
+  "total": 756483.0,
+  "irn": "e3f1930799fdab6e5af6e9f799b2caefc2b86aef39f43f0f7bb4a86c8238d42b",
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 91,
+    "rate": 2087.79,
+    "gst_rate": 18,
+    "amount": 189988.89
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 52,
+    "rate": 1039.54,
+    "gst_rate": 18,
+    "amount": 54056.08
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 135,
+    "rate": 140.09,
+    "gst_rate": 18,
+    "amount": 18912.15
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 79,
+    "rate": 2633.04,
+    "gst_rate": 5,
+    "amount": 208010.16
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 103,
+    "rate": 1874.14,
+    "gst_rate": 18,
+    "amount": 193036.42
+   }
+  ]
+ },
+ {
+  "file": "inv_17.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Bill Date",
+   "buyer": "Billed To",
+   "ship": "Details of Consignee (Shipped to)",
+   "sub": "Taxable Amt.",
+   "total": "Amount Payable",
+   "round": "Round off (+/-)",
+   "cgst": "CGST Amt",
+   "sgst": "SGST/UTGST",
+   "igst": "IGST",
+   "words": "Amount in Words",
+   "pos": "State of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Desai Machine Tools LLP",
+  "vendor_gstin": "08DKCCC7666F3ZS",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "08BPHWD0894F3ZH",
+  "invoice_number": "26-27/496",
+  "invoice_date": "2026-06-01",
+  "subtotal": 1676378.49,
+  "cgst": 117599.7,
+  "sgst": 117599.7,
+  "igst": null,
+  "tax_total": 235199.4,
+  "round_off": 0.11,
+  "total": 1911578.0,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 16,
+    "rate": 1991.96,
+    "gst_rate": 5,
+    "amount": 31871.36
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 61,
+    "rate": 2350.88,
+    "gst_rate": 18,
+    "amount": 143403.68
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 199,
+    "rate": 2486.19,
+    "gst_rate": 5,
+    "amount": 494751.81
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 238,
+    "rate": 2836.46,
+    "gst_rate": 18,
+    "amount": 675077.48
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 126,
+    "rate": 2629.16,
+    "gst_rate": 18,
+    "amount": 331274.16
+   }
+  ]
+ },
+ {
+  "file": "inv_18.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice No.",
+   "date": "Inv. Date",
+   "buyer": "Customer Name",
+   "ship": "Consignee (Ship to)",
+   "sub": "Sub Total",
+   "total": "Net Amount",
+   "round": "Round off (+/-)",
+   "cgst": "CGST Amt",
+   "sgst": "S.G.S.T.",
+   "igst": "Integrated Tax",
+   "words": "Rupees",
+   "pos": "Place Of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Mehta Dyeing & Printing Mills",
+  "vendor_gstin": "27QPHWH8378N3Z6",
+  "buyer_name": "Bhavsar & Co.",
+  "buyer_gstin": "27GPDMQ7025J2ZM",
+  "invoice_number": "561",
+  "invoice_date": "2025-07-20",
+  "subtotal": 552918.57,
+  "cgst": 49699.65,
+  "sgst": 49699.65,
+  "igst": null,
+  "tax_total": 99399.3,
+  "round_off": 0.13,
+  "total": 652318.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 249,
+    "rate": 2212.12,
+    "gst_rate": 18,
+    "amount": 550817.88
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 51,
+    "rate": 41.19,
+    "gst_rate": 12,
+    "amount": 2100.69
+   }
+  ]
+ },
+ {
+  "file": "inv_19.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Bill Date",
+   "buyer": "Details of Receiver (Billed to)",
+   "ship": "Ship To",
+   "sub": "Sub Total",
+   "total": "G. Total",
+   "round": "Rounded Off",
+   "cgst": "CGST Amt",
+   "sgst": "Output SGST",
+   "igst": "IGST",
+   "words": "Total in Words",
+   "pos": "POS",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Kumar Steel Traders",
+  "vendor_gstin": "27NLDGU8917K3ZI",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "27MDRAU8832C1ZJ",
+  "invoice_number": "GT/25-26/110",
+  "invoice_date": "2025-05-09",
+  "subtotal": 944702.26,
+  "cgst": 48334.24,
+  "sgst": 48334.24,
+  "igst": null,
+  "tax_total": 96668.48,
+  "round_off": null,
+  "total": 1041370.74,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 208,
+    "rate": 1584.46,
+    "gst_rate": 18,
+    "amount": 329567.68
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 23,
+    "rate": 1756.41,
+    "gst_rate": 12,
+    "amount": 40397.43
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 214,
+    "rate": 2550.47,
+    "gst_rate": 5,
+    "amount": 545800.58
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 41,
+    "rate": 705.77,
+    "gst_rate": 18,
+    "amount": 28936.57
+   }
+  ]
+ },
+ {
+  "file": "inv_20.pdf",
+  "layout": "compact",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Voucher No.",
+   "date": "Dt.",
+   "buyer": "Sold To",
+   "ship": "Delivery Address",
+   "sub": "Assessable Value",
+   "total": "Net Payable",
+   "round": "Less: Round Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST/UTGST",
+   "igst": "IGST",
+   "words": "Amount in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Patel Packaging Industries",
+  "vendor_gstin": "07YKTSA5317Q1ZS",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "07LTUDZ5084K2ZV",
+  "invoice_number": "126",
+  "invoice_date": "2026-07-01",
+  "subtotal": 400484.39,
+  "cgst": 26558.64,
+  "sgst": 26558.64,
+  "igst": null,
+  "tax_total": 53117.28,
+  "round_off": null,
+  "total": 453601.67,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 10,
+    "rate": 2431.73,
+    "gst_rate": 18,
+    "amount": 24317.3
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 178,
+    "rate": 337.09,
+    "gst_rate": 18,
+    "amount": 60002.02
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 13,
+    "rate": 2453.15,
+    "gst_rate": 12,
+    "amount": 31890.95
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 156,
+    "rate": 1822.27,
+    "gst_rate": 12,
+    "amount": 284274.12
+   }
+  ]
+ },
+ {
+  "file": "inv_21.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv No",
+   "date": "Dt.",
+   "buyer": "Bill to Party",
+   "ship": "Shipped To",
+   "sub": "Taxable Amount",
+   "total": "Total Invoice Value",
+   "round": "Rounding Off",
+   "cgst": "Central Tax",
+   "sgst": "S.G.S.T.",
+   "igst": "Integrated Tax",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Patel Packaging Industries",
+  "vendor_gstin": "29OYXIJ6662O3Z3",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "24TRZLB4856Q3ZI",
+  "invoice_number": "T2470",
+  "invoice_date": "2024-06-29",
+  "subtotal": 406644.88,
+  "cgst": null,
+  "sgst": null,
+  "igst": 51897.57,
+  "tax_total": 51897.57,
+  "round_off": -0.45,
+  "total": 458542.0,
+  "irn": "45a7481622a7dbee8fc9671df07efc4a0316ffe5ae8ee9413d043ca0f8d7a468",
+  "trap": null,
+  "items": [
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 118,
+    "rate": 1388.43,
+    "gst_rate": 5,
+    "amount": 163834.74
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 103,
+    "rate": 2357.38,
+    "gst_rate": 18,
+    "amount": 242810.14
+   }
+  ]
+ },
+ {
+  "file": "inv_22.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Dated",
+   "buyer": "Details of Receiver (Billed to)",
+   "ship": "Deliver To",
+   "sub": "Taxable Amount",
+   "total": "Total Amt. Payable",
+   "round": "R/Off",
+   "cgst": "Central Tax",
+   "sgst": "S.G.S.T.",
+   "igst": "I.G.S.T.",
+   "words": "Rupees",
+   "pos": "Place Of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Om Sai Enterprises",
+  "vendor_gstin": "24BJQJW9992T2ZO",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "07OPFLK9142W3ZP",
+  "invoice_number": "SG70920",
+  "invoice_date": "2024-11-28",
+  "subtotal": 805197.7,
+  "cgst": null,
+  "sgst": null,
+  "igst": 144463.97,
+  "tax_total": 144463.97,
+  "round_off": null,
+  "total": 949661.67,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 22,
+    "rate": 357.29,
+    "gst_rate": 12,
+    "amount": 7860.38
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 166,
+    "rate": 894.98,
+    "gst_rate": 18,
+    "amount": 148566.68
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 277,
+    "rate": 2337.42,
+    "gst_rate": 18,
+    "amount": 647465.34
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 5,
+    "rate": 261.06,
+    "gst_rate": 18,
+    "amount": 1305.3
+   }
+  ]
+ },
+ {
+  "file": "inv_23.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice Ref. No.",
+   "date": "Dt.",
+   "buyer": "Customer Name",
+   "ship": "Shipped To",
+   "sub": "Taxable Amt.",
+   "total": "Invoice Total",
+   "round": "Less: Round Off",
+   "cgst": "Central Tax",
+   "sgst": "State Tax",
+   "igst": "IGST",
+   "words": "Amount Chargeable (in words)",
+   "pos": "State of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Mehta Dyeing & Printing Mills",
+  "vendor_gstin": "33LQGDH7806C2ZL",
+  "buyer_name": "Orbit Retail LLP",
+  "buyer_gstin": "08MDVIQ3725O3ZL",
+  "invoice_number": "GT/24-25/275",
+  "invoice_date": "2024-06-24",
+  "subtotal": 578559.07,
+  "cgst": null,
+  "sgst": null,
+  "igst": 72365.29,
+  "tax_total": 72365.29,
+  "round_off": -0.36,
+  "total": 650924.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 226,
+    "rate": 1903.73,
+    "gst_rate": 12,
+    "amount": 430242.98
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 71,
+    "rate": 187.99,
+    "gst_rate": 18,
+    "amount": 13347.29
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 155,
+    "rate": 295.82,
+    "gst_rate": 5,
+    "amount": 45852.1
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 94,
+    "rate": 948.05,
+    "gst_rate": 18,
+    "amount": 89116.7
+   }
+  ]
+ },
+ {
+  "file": "inv_24.pdf",
+  "layout": "portal",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Invoice Ref. No.",
+   "date": "Billing Date",
+   "buyer": "M/s.",
+   "ship": "Delivery Address",
+   "sub": "Taxable Amt.",
+   "total": "Final Amount",
+   "round": "Round off (+/-)",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST",
+   "igst": "Output IGST",
+   "words": "Amount in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Vardhman Yarn Agency",
+  "vendor_gstin": "08ZUDGA3233D3Z4",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "08OWSGI5937Q3ZI",
+  "invoice_number": "SG/2843",
+  "invoice_date": "2025-09-01",
+  "subtotal": 52453.6,
+  "cgst": 4720.82,
+  "sgst": 4720.82,
+  "igst": null,
+  "tax_total": 9441.64,
+  "round_off": -0.24,
+  "total": 61895.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 173,
+    "rate": 303.2,
+    "gst_rate": 18,
+    "amount": 52453.6
+   }
+  ]
+ },
+ {
+  "file": "inv_25.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Date of Invoice",
+   "buyer": "Buyer (Bill to)",
+   "ship": "Consignee (Ship to)",
+   "sub": "Basic Amount",
+   "total": "Total Amount Payable",
+   "round": "Rounding Off",
+   "cgst": "CGST",
+   "sgst": "SGST",
+   "igst": "Output IGST",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "POS",
+   "gst_col": "GST Rate"
+  },
+  "vendor_name": "Jain Diamond Tools LLP",
+  "vendor_gstin": "27LOZCH4475M2ZD",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "24RLPVJ2194D1ZC",
+  "invoice_number": "RLS/24-25/931",
+  "invoice_date": "2024-12-20",
+  "subtotal": 565906.62,
+  "cgst": null,
+  "sgst": null,
+  "igst": 88596.78,
+  "tax_total": 88596.78,
+  "round_off": -0.4,
+  "total": 654503.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 276,
+    "rate": 82.86,
+    "gst_rate": 18,
+    "amount": 22869.36
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 52,
+    "rate": 2885.02,
+    "gst_rate": 12,
+    "amount": 150021.04
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 139,
+    "rate": 958.21,
+    "gst_rate": 18,
+    "amount": 133191.19
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 43,
+    "rate": 1653.16,
+    "gst_rate": 12,
+    "amount": 71085.88
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 227,
+    "rate": 831.45,
+    "gst_rate": 18,
+    "amount": 188739.15
+   }
+  ]
+ },
+ {
+  "file": "inv_26.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Bill Number",
+   "date": "Bill Date",
+   "buyer": "Bill To",
+   "ship": "Shipped To",
+   "sub": "Sub Total",
+   "total": "Net Payable",
+   "round": "R/Off",
+   "cgst": "Output CGST",
+   "sgst": "SGST/UTGST",
+   "igst": "IGST",
+   "words": "Rupees",
+   "pos": "State of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Patel Packaging Industries",
+  "vendor_gstin": "24YFJGB0622Q3ZD",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "24KDJMQ9131P3ZR",
+  "invoice_number": "SG/25-26/854",
+  "invoice_date": "2025-05-25",
+  "subtotal": 2059746.8,
+  "cgst": 137089.27,
+  "sgst": 137089.27,
+  "igst": null,
+  "tax_total": 274178.54,
+  "round_off": -0.34,
+  "total": 2333925.0,
+  "irn": "3c297bbc042af8f147bc7a0d70b837cb7e5484f7b3336c3d3ce9ef497ed42472",
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 247,
+    "rate": 2387.56,
+    "gst_rate": 18,
+    "amount": 589727.32
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 284,
+    "rate": 2560.31,
+    "gst_rate": 18,
+    "amount": 727128.04
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 248,
+    "rate": 2995.53,
+    "gst_rate": 5,
+    "amount": 742891.44
+   }
+  ]
+ },
+ {
+  "file": "inv_27.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice #",
+   "date": "Date of Issue",
+   "buyer": "Billed To",
+   "ship": "Shipped To",
+   "sub": "Taxable Amount",
+   "total": "Grand Total",
+   "round": "Rounding Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "Output SGST",
+   "igst": "Integrated Tax",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place Of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Desai Machine Tools LLP",
+  "vendor_gstin": "07LXCYI3513E1Z7",
+  "buyer_name": "Prime Garments Private Limited",
+  "buyer_gstin": "07KGSCI8834M2Z0",
+  "invoice_number": "451",
+  "invoice_date": "2024-09-16",
+  "subtotal": 1214936.37,
+  "cgst": 109344.27,
+  "sgst": 109344.27,
+  "igst": null,
+  "tax_total": 218688.54,
+  "round_off": null,
+  "total": 1433624.91,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 213,
+    "rate": 1243.95,
+    "gst_rate": 18,
+    "amount": 264961.35
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 248,
+    "rate": 2356.24,
+    "gst_rate": 18,
+    "amount": 584347.52
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 170,
+    "rate": 2150.75,
+    "gst_rate": 18,
+    "amount": 365627.5
+   }
+  ]
+ },
+ {
+  "file": "inv_28.pdf",
+  "layout": "trader",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Date of Issue",
+   "buyer": "Bill To",
+   "ship": "Consignee (Ship to)",
+   "sub": "Basic Amount",
+   "total": "Amount Payable",
+   "round": "Rounded Off",
+   "cgst": "CGST Amt",
+   "sgst": "SGST",
+   "igst": "IGST",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place of Supply",
+   "gst_col": "GST%"
+  },
+  "vendor_name": "Sunrise Chemicals Pvt. Ltd.",
+  "vendor_gstin": "07CQPXS0046N2ZR",
+  "buyer_name": "Orbit Retail LLP",
+  "buyer_gstin": "08IWWNA3828F1Z8",
+  "invoice_number": "SG22383",
+  "invoice_date": "2026-11-26",
+  "subtotal": 1280537.04,
+  "cgst": null,
+  "sgst": null,
+  "igst": 137314.15,
+  "tax_total": 137314.15,
+  "round_off": -0.19,
+  "total": 1417851.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 45,
+    "rate": 1892.94,
+    "gst_rate": 12,
+    "amount": 85182.3
+   },
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 300,
+    "rate": 1721.4,
+    "gst_rate": 5,
+    "amount": 516420.0
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 163,
+    "rate": 2871.84,
+    "gst_rate": 18,
+    "amount": 468109.92
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 246,
+    "rate": 654.69,
+    "gst_rate": 5,
+    "amount": 161053.74
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 23,
+    "rate": 2163.96,
+    "gst_rate": 18,
+    "amount": 49771.08
+   }
+  ]
+ },
+ {
+  "file": "inv_29.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Voucher No.",
+   "date": "Date of Issue",
+   "buyer": "Sold To",
+   "ship": "Deliver To",
+   "sub": "Taxable Amount",
+   "total": "Total Amount",
+   "round": "Round off (+/-)",
+   "cgst": "CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "Output IGST",
+   "words": "Amount Chargeable (in words)",
+   "pos": "POS",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "SHREE GANESH TEXTILES",
+  "vendor_gstin": "08QBBIP4874U3ZI",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "08ZWWRQ1417X3ZB",
+  "invoice_number": "T90490",
+  "invoice_date": "2025-05-04",
+  "subtotal": 1419764.57,
+  "cgst": 102413.74,
+  "sgst": 102413.74,
+  "igst": null,
+  "tax_total": 204827.48,
+  "round_off": -0.05,
+  "total": 1624592.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 256,
+    "rate": 2383.05,
+    "gst_rate": 18,
+    "amount": 610060.8
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 118,
+    "rate": 1691.48,
+    "gst_rate": 18,
+    "amount": 199594.64
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 198,
+    "rate": 881.2,
+    "gst_rate": 18,
+    "amount": 174477.6
+   },
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 191,
+    "rate": 1839.36,
+    "gst_rate": 5,
+    "amount": 351317.76
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 141,
+    "rate": 597.97,
+    "gst_rate": 12,
+    "amount": 84313.77
+   }
+  ]
+ },
+ {
+  "file": "inv_30.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv No",
+   "date": "Bill Date",
+   "buyer": "Details of Receiver (Billed to)",
+   "ship": "Shipped To",
+   "sub": "Taxable Amount",
+   "total": "Total Amt. Payable",
+   "round": "Rounded Off",
+   "cgst": "CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "I.G.S.T.",
+   "words": "Total in Words",
+   "pos": "State of Supply",
+   "gst_col": "GST%"
+  },
+  "vendor_name": "Jain Diamond Tools LLP",
+  "vendor_gstin": "24DUUIG7670V3ZM",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "24PTGJD8052Y3ZR",
+  "invoice_number": "SG4572",
+  "invoice_date": "2024-04-18",
+  "subtotal": 804394.14,
+  "cgst": 46313.78,
+  "sgst": 46313.78,
+  "igst": null,
+  "tax_total": 92627.56,
+  "round_off": null,
+  "total": 897021.7,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 229,
+    "rate": 1702.94,
+    "gst_rate": 5,
+    "amount": 389973.26
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 211,
+    "rate": 1964.08,
+    "gst_rate": 12,
+    "amount": 414420.88
+   }
+  ]
+ },
+ {
+  "file": "inv_31.pdf",
+  "layout": "tally",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Bill Number",
+   "date": "Bill Date",
+   "buyer": "Invoice To",
+   "ship": "Delivery Address",
+   "sub": "Total Taxable Value",
+   "total": "G. Total",
+   "round": "Round Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST/UTGST",
+   "igst": "I.G.S.T.",
+   "words": "Total in Words",
+   "pos": "State of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Nair Electricals",
+  "vendor_gstin": "27GTDAX4580H2ZV",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "27JCPAN1896P2Z3",
+  "invoice_number": "339",
+  "invoice_date": "2025-09-03",
+  "subtotal": 183467.11,
+  "cgst": 12310.42,
+  "sgst": 12310.42,
+  "igst": null,
+  "tax_total": 24620.84,
+  "round_off": 0.05,
+  "total": 208088.0,
+  "irn": "350306336af76e58000a0247d5b3ac3a5c36fcc3093361e2e8a20a86599f14c0",
+  "trap": null,
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 48,
+    "rate": 166.17,
+    "gst_rate": 18,
+    "amount": 7976.16
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 13,
+    "rate": 2725.92,
+    "gst_rate": 18,
+    "amount": 35436.96
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 153,
+    "rate": 692.54,
+    "gst_rate": 12,
+    "amount": 105958.62
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 17,
+    "rate": 2005.61,
+    "gst_rate": 12,
+    "amount": 34095.37
+   }
+  ]
+ },
+ {
+  "file": "inv_32.pdf",
+  "layout": "zoho",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Invoice Date",
+   "buyer": "Sold To",
+   "ship": "Deliver To",
+   "sub": "Taxable Amt.",
+   "total": "Total Amount",
+   "round": "R/Off",
+   "cgst": "CGST",
+   "sgst": "Output SGST",
+   "igst": "Output IGST",
+   "words": "Total in Words",
+   "pos": "Place of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "R. K. Polymers Private Limited",
+  "vendor_gstin": "27GAABV5755S2ZB",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "08ZFHDF2210I1ZW",
+  "invoice_number": "GT/7645",
+  "invoice_date": "2026-06-01",
+  "subtotal": 699656.1,
+  "cgst": null,
+  "sgst": null,
+  "igst": 129608.3,
+  "tax_total": 129608.3,
+  "round_off": -0.4,
+  "total": 829264.0,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 76,
+    "rate": 2363.93,
+    "gst_rate": 18,
+    "amount": 179658.68
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 1,
+    "rate": 21.22,
+    "gst_rate": 12,
+    "amount": 21.22
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 235,
+    "rate": 111.68,
+    "gst_rate": 18,
+    "amount": 26244.8
+   },
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 292,
+    "rate": 1503.61,
+    "gst_rate": 18,
+    "amount": 439054.12
+   },
+   {
+    "description": "Viscose yarn 30s",
+    "hsn": "5510",
+    "qty": 56,
+    "rate": 976.38,
+    "gst_rate": 5,
+    "amount": 54677.28
+   }
+  ]
+ },
+ {
+  "file": "inv_33.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Bill No.",
+   "date": "Date of Invoice",
+   "buyer": "Bill to Party",
+   "ship": "Consignee (Ship to)",
+   "sub": "Sub Total",
+   "total": "Bill Amount",
+   "round": "Rounded Off",
+   "cgst": "Central Tax",
+   "sgst": "SGST",
+   "igst": "IGST",
+   "words": "Rupees",
+   "pos": "Place Of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Sunrise Chemicals Pvt. Ltd.",
+  "vendor_gstin": "27SXHWB6185M3Z3",
+  "buyer_name": "Bhavsar & Co.",
+  "buyer_gstin": "27PEXLQ7386W3ZB",
+  "invoice_number": "GT/5584",
+  "invoice_date": "2025-01-13",
+  "subtotal": 1565322.03,
+  "cgst": 132209.59,
+  "sgst": 132209.59,
+  "igst": null,
+  "tax_total": 264419.18,
+  "round_off": -0.21,
+  "total": 1829741.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 247,
+    "rate": 1603.23,
+    "gst_rate": 18,
+    "amount": 395997.81
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 279,
+    "rate": 1035.77,
+    "gst_rate": 12,
+    "amount": 288979.83
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 186,
+    "rate": 64.83,
+    "gst_rate": 18,
+    "amount": 12058.38
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 274,
+    "rate": 2396.61,
+    "gst_rate": 18,
+    "amount": 656671.14
+   },
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 241,
+    "rate": 878.07,
+    "gst_rate": 18,
+    "amount": 211614.87
+   }
+  ]
+ },
+ {
+  "file": "inv_34.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Invoice Serial No.",
+   "date": "Dated",
+   "buyer": "Party Details",
+   "ship": "Shipped To",
+   "sub": "Total Before Tax",
+   "total": "Net Amount",
+   "round": "Rounding Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST/UTGST",
+   "igst": "I.G.S.T.",
+   "words": "Total in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "Tax %"
+  },
+  "vendor_name": "Krishna Synthetics",
+  "vendor_gstin": "29TRFMY9770H3ZF",
+  "buyer_name": "Laxmi Silk Mills",
+  "buyer_gstin": "29ANMTI0182C1ZX",
+  "invoice_number": "T60131",
+  "invoice_date": "2026-09-07",
+  "subtotal": 635926.9,
+  "cgst": 57233.42,
+  "sgst": 57233.42,
+  "igst": null,
+  "tax_total": 114466.84,
+  "round_off": null,
+  "total": 750393.74,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 233,
+    "rate": 2729.3,
+    "gst_rate": 18,
+    "amount": 635926.9
+   }
+  ]
+ },
+ {
+  "file": "inv_35.pdf",
+  "layout": "compact",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Bill Date",
+   "buyer": "Buyer (Bill to)",
+   "ship": "Deliver To",
+   "sub": "Value of Supply",
+   "total": "G. Total",
+   "round": "Round Off",
+   "cgst": "C.G.S.T.",
+   "sgst": "SGST/UTGST",
+   "igst": "Integrated Tax",
+   "words": "Total in Words",
+   "pos": "Place of Supply",
+   "gst_col": "GST %"
+  },
+  "vendor_name": "Balaji Agencies",
+  "vendor_gstin": "24EEVBH9790D3ZN",
+  "buyer_name": "Bhavsar & Co.",
+  "buyer_gstin": "24JQMFF1397T3ZC",
+  "invoice_number": "SG/5614",
+  "invoice_date": "2025-05-13",
+  "subtotal": 1080578.91,
+  "cgst": 74715.5,
+  "sgst": 74715.5,
+  "igst": null,
+  "tax_total": 149431.0,
+  "round_off": 0.09,
+  "total": 1230010.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 260,
+    "rate": 428.62,
+    "gst_rate": 18,
+    "amount": 111441.2
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 230,
+    "rate": 2683.4,
+    "gst_rate": 12,
+    "amount": 617182.0
+   },
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 178,
+    "rate": 1031.6,
+    "gst_rate": 18,
+    "amount": 183624.8
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 101,
+    "rate": 1327.11,
+    "gst_rate": 12,
+    "amount": 134038.11
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 32,
+    "rate": 1071.65,
+    "gst_rate": 18,
+    "amount": 34292.8
+   }
+  ]
+ },
+ {
+  "file": "inv_36.pdf",
+  "layout": "tally",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Invoice Serial No.",
+   "date": "Date",
+   "buyer": "Bill to Party",
+   "ship": "Details of Consignee (Shipped to)",
+   "sub": "Subtotal",
+   "total": "G. Total",
+   "round": "Rounded Off",
+   "cgst": "Output CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "I.G.S.T.",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place Of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Jain Diamond Tools LLP",
+  "vendor_gstin": "08WRLKM8236S3ZC",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "08ZJVNV1482C1Z5",
+  "invoice_number": "569",
+  "invoice_date": "2025-11-24",
+  "subtotal": 756380.68,
+  "cgst": 65726.42,
+  "sgst": 65726.42,
+  "igst": null,
+  "tax_total": 131452.84,
+  "round_off": null,
+  "total": 887833.52,
+  "irn": "0bd3426f671ccaf7aa27baab648856603c186a0559452c1e2385d6ee8567cbc5",
+  "trap": null,
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 85,
+    "rate": 759.97,
+    "gst_rate": 18,
+    "amount": 64597.45
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 148,
+    "rate": 1217.38,
+    "gst_rate": 18,
+    "amount": 180172.24
+   },
+   {
+    "description": "A4 copier paper 75GSM",
+    "hsn": "4802",
+    "qty": 114,
+    "rate": 520.96,
+    "gst_rate": 12,
+    "amount": 59389.44
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 7,
+    "rate": 1244.3,
+    "gst_rate": 5,
+    "amount": 8710.1
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 243,
+    "rate": 1825.15,
+    "gst_rate": 18,
+    "amount": 443511.45
+   }
+  ]
+ },
+ {
+  "file": "inv_37.pdf",
+  "layout": "zoho",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Inv. No.",
+   "date": "Bill Date",
+   "buyer": "Party Details",
+   "ship": "Consignee (Ship to)",
+   "sub": "Total Taxable Value",
+   "total": "Grand Total",
+   "round": "Round off (+/-)",
+   "cgst": "C.G.S.T.",
+   "sgst": "State Tax",
+   "igst": "I.G.S.T.",
+   "words": "Total in Words",
+   "pos": "Place Of Supply",
+   "gst_col": "GST%"
+  },
+  "vendor_name": "Desai Machine Tools LLP",
+  "vendor_gstin": "24FUIEJ4440O2ZV",
+  "buyer_name": "Tapi Fabrics Pvt Ltd",
+  "buyer_gstin": "24EWOBC9607Q2ZK",
+  "invoice_number": "GT/24-25/612",
+  "invoice_date": "2024-11-11",
+  "subtotal": 1773622.45,
+  "cgst": 140600.03,
+  "sgst": 140600.03,
+  "igst": null,
+  "tax_total": 281200.06,
+  "round_off": 0.49,
+  "total": 2054823.0,
+  "irn": null,
+  "trap": "wrong_gst",
+  "items": [
+   {
+    "description": "Reactive dye - blue",
+    "hsn": "3204",
+    "qty": 76,
+    "rate": 2555.87,
+    "gst_rate": 18,
+    "amount": 194246.12
+   },
+   {
+    "description": "Corrugated box 5-ply",
+    "hsn": "4819",
+    "qty": 279,
+    "rate": 2678.82,
+    "gst_rate": 12,
+    "amount": 747390.78
+   },
+   {
+    "description": "Annual maintenance charges",
+    "hsn": "9987",
+    "qty": 223,
+    "rate": 2711.21,
+    "gst_rate": 18,
+    "amount": 604599.83
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 75,
+    "rate": 2533.01,
+    "gst_rate": 18,
+    "amount": 189975.75
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 13,
+    "rate": 2877.69,
+    "gst_rate": 5,
+    "amount": 37409.97
+   }
+  ]
+ },
+ {
+  "file": "inv_38.pdf",
+  "layout": "trader",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Voucher No.",
+   "date": "Date of Issue",
+   "buyer": "Party Details",
+   "ship": "Delivery Address",
+   "sub": "Value of Supply",
+   "total": "Net Amount",
+   "round": "Round Off",
+   "cgst": "Output CGST",
+   "sgst": "S.G.S.T.",
+   "igst": "Integrated Tax",
+   "words": "Total Invoice Value (In Words)",
+   "pos": "Place of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Mehta Dyeing & Printing Mills",
+  "vendor_gstin": "07QQKTS1640H3Z0",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "07COIUH9692F2Z6",
+  "invoice_number": "910",
+  "invoice_date": "2025-01-25",
+  "subtotal": 402969.74,
+  "cgst": 32937.15,
+  "sgst": 32937.15,
+  "igst": null,
+  "tax_total": 65874.3,
+  "round_off": -0.04,
+  "total": 468844.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 237,
+    "rate": 1140.66,
+    "gst_rate": 18,
+    "amount": 270336.42
+   },
+   {
+    "description": "Freight charges",
+    "hsn": "9965",
+    "qty": 22,
+    "rate": 983.13,
+    "gst_rate": 18,
+    "amount": 21628.86
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 266,
+    "rate": 417.31,
+    "gst_rate": 12,
+    "amount": 111004.46
+   }
+  ]
+ },
+ {
+  "file": "inv_39.pdf",
+  "layout": "portal",
+  "scanned": false,
+  "labels": {
+   "inv_no": "Tax Invoice No.",
+   "date": "Date",
+   "buyer": "Customer Name",
+   "ship": "Deliver To",
+   "sub": "Subtotal",
+   "total": "Invoice Total",
+   "round": "R/Off",
+   "cgst": "CGST Amt",
+   "sgst": "SGST",
+   "igst": "IGST",
+   "words": "Total in Words",
+   "pos": "Place of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Kumar Steel Traders",
+  "vendor_gstin": "07ISADY9264Z2ZL",
+  "buyer_name": "Bhavsar & Co.",
+  "buyer_gstin": "07IEHBI0156L1Z3",
+  "invoice_number": "RLS23950",
+  "invoice_date": "2025-12-17",
+  "subtotal": 755982.18,
+  "cgst": 36408.45,
+  "sgst": 36408.45,
+  "igst": null,
+  "tax_total": 72816.9,
+  "round_off": -0.08,
+  "total": 828799.0,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "CNC tool holder",
+    "hsn": "8466",
+    "qty": 278,
+    "rate": 173.6,
+    "gst_rate": 18,
+    "amount": 48260.8
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 200,
+    "rate": 1912.67,
+    "gst_rate": 5,
+    "amount": 382534.0
+   },
+   {
+    "description": "Caustic soda flakes",
+    "hsn": "2815",
+    "qty": 46,
+    "rate": 2166.95,
+    "gst_rate": 18,
+    "amount": 99679.7
+   },
+   {
+    "description": "LED panel light 15W",
+    "hsn": "9405",
+    "qty": 166,
+    "rate": 1358.48,
+    "gst_rate": 12,
+    "amount": 225507.68
+   }
+  ]
+ },
+ {
+  "file": "inv_40.pdf",
+  "layout": "compact",
+  "scanned": true,
+  "labels": {
+   "inv_no": "Invoice Ref. No.",
+   "date": "Dt.",
+   "buyer": "Bill to Party",
+   "ship": "Delivery Address",
+   "sub": "Subtotal",
+   "total": "Grand Total",
+   "round": "Rounded Off",
+   "cgst": "Central Tax",
+   "sgst": "State Tax",
+   "igst": "Output IGST",
+   "words": "Amount in Words",
+   "pos": "Place of Supply",
+   "gst_col": "Rate of Tax"
+  },
+  "vendor_name": "Patel Packaging Industries",
+  "vendor_gstin": "29PHYXV1342N2ZE",
+  "buyer_name": "Shah Exports",
+  "buyer_gstin": "29LFMAH0013V3ZG",
+  "invoice_number": "629",
+  "invoice_date": "2024-11-09",
+  "subtotal": 219897.56,
+  "cgst": 14204.04,
+  "sgst": 14204.04,
+  "igst": null,
+  "tax_total": 28408.08,
+  "round_off": null,
+  "total": 248305.64,
+  "irn": null,
+  "trap": null,
+  "items": [
+   {
+    "description": "MS flat bar 40x6mm",
+    "hsn": "7214",
+    "qty": 70,
+    "rate": 1913.54,
+    "gst_rate": 18,
+    "amount": 133947.8
+   },
+   {
+    "description": "Polyester fabric 60GSM",
+    "hsn": "5407",
+    "qty": 48,
+    "rate": 1790.62,
+    "gst_rate": 5,
+    "amount": 85949.76
+   }
+  ]
+ }
+]
