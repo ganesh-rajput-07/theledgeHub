@@ -9,7 +9,6 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import TYPE_CHECKING, Literal
 
-from app.extraction.invoice import extract_invoice
 from app.extraction.values import gstin_is_valid, normalize, parse_amount, parse_date
 
 if TYPE_CHECKING:
@@ -42,8 +41,8 @@ class DocumentSchema:
     fields: tuple[Field, ...]
     # Values that identify "the same document": equal key means probable duplicate.
     duplicate_key_fields: tuple[str, ...] = field(default=())
-    # Optional rule-based reader tried before the LLM: text -> {field key: raw value or None}.
-    heuristic: Callable[[str], dict] | None = None
+    # Rule-based reader: Source -> Reading (values plus a confidence per field). Runs with or without an LLM.
+    reader: Callable | None = None
 
     def duplicate_key(self, values: dict) -> str | None:
         parts = [normalize(values.get(key) or "") for key in self.duplicate_key_fields]
@@ -84,7 +83,11 @@ def _check_field(spec: Field, value) -> Issue | None:
 
 
 def validate(
-    schema: DocumentSchema, values: dict, config: "RuleConfig | None" = None, today: date | None = None
+    schema: DocumentSchema,
+    values: dict,
+    config: "RuleConfig | None" = None,
+    today: date | None = None,
+    items: list | None = None,
 ) -> list[Issue]:
     """Field checks first, then the enabled predefined rules and custom rules of `config` (the workspace's
     rules; defaults when None). Rules skip fields whose value is already broken."""
@@ -105,6 +108,7 @@ def validate(
 
     broken = {i.field for i in issues}
     usable = {k: v for k, v in values.items() if k not in broken}
+    usable["line_items"] = items or []
     for rule in CATALOG.get(schema.key, ()):
         setting = config.builtin.get(rule.key)
         if rule.check is None or setting is None or not setting.enabled:
@@ -117,22 +121,42 @@ def validate(
     return issues
 
 
+def _read_invoice(source):
+    from app.extraction.india.reader import read
+
+    return read(source)
+
+
 INVOICE = DocumentSchema(
     key="invoice",
     name="Purchase invoice",
     fields=(
-        Field("vendor_name", "Vendor name", hint="the company issuing the invoice"),
-        Field("vendor_gstin", "Vendor GSTIN", "gstin"),
-        Field("buyer_name", "Buyer name", hint="the company being billed"),
-        Field("buyer_gstin", "Buyer GSTIN", "gstin", required=False),
-        Field("invoice_number", "Invoice number"),
-        Field("invoice_date", "Invoice date", "date"),
-        Field("subtotal", "Subtotal", "amount"),
-        Field("tax_total", "Tax total", "amount", hint="all GST combined (CGST+SGST or IGST)"),
-        Field("total", "Total", "amount", hint="the grand total payable"),
+        Field(
+            "vendor_name",
+            "Vendor name",
+            hint="the supplier who issued the invoice (also after 'For' at the signature), not the buyer or consignee",
+        ),
+        Field("vendor_gstin", "Vendor GSTIN", "gstin", hint="the supplier's GSTIN"),
+        Field("buyer_name", "Buyer name", hint="'Buyer (Bill to)' / 'Billed to' / 'Details of Receiver'"),
+        Field("buyer_gstin", "Buyer GSTIN", "gstin", required=False, hint="the buyer's (bill-to) GSTIN"),
+        Field(
+            "invoice_number",
+            "Invoice number",
+            hint="the supplier's invoice/bill number, not e-way bill, Ack No., order, challan or IRN",
+        ),
+        Field("invoice_date", "Invoice date", "date", hint="not the Ack, due, order or e-way bill date"),
+        Field("place_of_supply", "Place of supply", required=False, hint="state name and code, e.g. Gujarat (24)"),
+        Field("subtotal", "Taxable value", "amount", hint="total taxable value before GST"),
+        Field("cgst", "CGST", "amount", required=False, hint="total central tax for the whole invoice"),
+        Field("sgst", "SGST / UTGST", "amount", required=False, hint="total state/UT tax for the whole invoice"),
+        Field("igst", "IGST", "amount", required=False, hint="total integrated tax for the whole invoice"),
+        Field("tax_total", "Tax total", "amount", hint="all GST combined (CGST+SGST or IGST, plus cess)"),
+        Field("round_off", "Round off", "amount", required=False, hint="negative when deducted"),
+        Field("total", "Total", "amount", hint="the grand total payable after round-off"),
+        Field("irn", "IRN (e-invoice)", required=False, hint="the 64-character e-invoice IRN, if printed"),
     ),
     duplicate_key_fields=("vendor_gstin", "invoice_number"),
-    heuristic=extract_invoice,
+    reader=_read_invoice,
 )
 
 SCHEMAS: dict[str, DocumentSchema] = {INVOICE.key: INVOICE}

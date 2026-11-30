@@ -1,4 +1,5 @@
-"""Schema-driven extraction: rule-based reader first, an optional LLM for the rest, merged field by field."""
+"""Schema-driven extraction. The rule-based reader does the work; an LLM, when one is connected, only fills in
+fields the rules could not find or are unsure about. Without an LLM everything still works."""
 
 import json
 import re
@@ -7,7 +8,8 @@ from app.extraction.schema import DocumentSchema, Field, clean_values
 from app.extraction.values import gstin_is_valid, parse_amount, parse_date
 from app.llm.base import ChatMessage, LLMProvider
 
-MAX_TEXT_CHARS = 6000
+MAX_TEXT_CHARS = 12000
+TRUST = 0.7  # rule values at or above this confidence are kept even when an LLM says otherwise
 _TYPE_HINTS = {
     "date": "as YYYY-MM-DD",
     "amount": "a plain number, no currency symbol or thousands separators",
@@ -21,16 +23,29 @@ def build_prompt(schema: DocumentSchema) -> str:
         return f"- {spec.key}: {spec.label}" + (f" ({notes})" if notes else "")
 
     return (
-        f"You extract data from a {schema.name.lower()}. Reply with one JSON object and nothing else, with "
-        "exactly these keys:\n"
+        f"You extract data from an Indian GST {schema.name.lower()}. The text keeps the page layout: cells of a "
+        "row are separated by ' | '. Reply with one JSON object and nothing else, with exactly these keys:\n"
         + "\n".join(describe(spec) for spec in schema.fields)
         + "\nUse null for anything not present. Copy values exactly as written; never invent or guess any."
     )
 
 
-def llm_extract(llm: LLMProvider, model: str, schema: DocumentSchema, text: str, max_tokens: int = 400) -> dict | None:
+def _clip(text: str) -> str:
+    if len(text) <= MAX_TEXT_CHARS:
+        return text
+    head = int(MAX_TEXT_CHARS * 0.7)
+    return text[:head] + "\n...\n" + text[-(MAX_TEXT_CHARS - head) :]  # header at the top, totals at the end
+
+
+def llm_extract(
+    llm: LLMProvider, model: str, schema: DocumentSchema, text: str, max_tokens: int | None = None
+) -> dict | None:
     """The model's JSON, or None when the reply isn't a JSON object (a small model's most common failure)."""
-    reply = llm.generate(build_prompt(schema), [ChatMessage("user", text[:MAX_TEXT_CHARS])], model, max_tokens)
+    if max_tokens is None:
+        from app.core.config import get_settings
+
+        max_tokens = min(get_settings().llm_max_tokens, 4000)  # reasoning models need room to think
+    reply = llm.generate(build_prompt(schema), [ChatMessage("user", _clip(text))], model, max_tokens)
     match = re.search(r"\{.*\}", reply.text, re.DOTALL)
     try:
         data = json.loads(match.group(0)) if match else None
@@ -52,8 +67,7 @@ def _usable(spec: Field, value) -> bool:
 
 
 def merge(schema: DocumentSchema, heuristic: dict, llm: dict | None) -> dict:
-    """Typed fields: the rule-based value when it validates (exact), else the model's. Free-text fields
-    (names): the model first, because layouts vary too much for rules. Values are never altered."""
+    """Simple merge (used by the benchmark): typed fields from the rules when valid, names from the model."""
     llm = llm or {}
     out = {}
     for spec in schema.fields:
@@ -64,7 +78,62 @@ def merge(schema: DocumentSchema, heuristic: dict, llm: dict | None) -> dict:
     return out
 
 
-def extract_values(schema: DocumentSchema, text: str, llm: LLMProvider | None = None, model: str = "") -> dict:
-    heuristic = schema.heuristic(text) if schema.heuristic else {}
-    answer = llm_extract(llm, model, schema, text) if llm is not None else None
-    return clean_values(schema, merge(schema, heuristic, answer))
+def needs_help(schema: DocumentSchema, values: dict, confidence: dict) -> bool:
+    """True when some field is missing or uncertain, the only case worth an LLM call."""
+    return any(
+        (spec.required and not _usable(spec, values.get(spec.key)))
+        or (values.get(spec.key) not in (None, "") and confidence.get(spec.key, 0) < TRUST)
+        for spec in schema.fields
+    )
+
+
+def combine(schema: DocumentSchema, reading, answer: dict | None) -> dict:
+    """Confident rule values win; the model fills gaps and replaces unsure values; amounts are re-checked so the
+    chosen subtotal, tax and total still add up."""
+    values = dict(reading.values) if reading else {}
+    confidence = reading.confidence if reading else {}
+    answer = answer or {}
+    if reading is not None and reading.amounts and answer:
+        from app.extraction.india.reader import Candidate, reconcile
+
+        pool = {key: list(cands) for key, cands in reading.amounts.items()}
+        for key in pool:
+            if (amount := parse_amount(answer.get(key))) is not None:
+                pool[key].append(Candidate(abs(amount) if key != "round_off" else amount, 8.0, -1, "llm"))
+        rechosen, rechosen_conf = reconcile(pool)
+        for key, value in rechosen.items():
+            if confidence.get(key, 0) < 0.9 and rechosen_conf[key] >= confidence.get(key, 0):
+                values[key], confidence = value, {**confidence, key: rechosen_conf[key]}
+    out = {}
+    for spec in schema.fields:
+        mine, theirs = values.get(spec.key), answer.get(spec.key)
+        if _usable(spec, mine) and confidence.get(spec.key, 0) >= TRUST:
+            out[spec.key] = mine
+        elif _usable(spec, theirs):
+            out[spec.key] = theirs
+        elif mine not in (None, ""):
+            out[spec.key] = mine  # unsure, but better shown to the reviewer than blank
+        else:
+            out[spec.key] = theirs if theirs not in (None, "") else None
+    return out
+
+
+def extract(
+    schema: DocumentSchema, source, llm: LLMProvider | None = None, model: str = "", hints: dict | None = None
+) -> tuple[dict, list]:
+    """(values, line items). `source` is a Source (layout + e-invoice QR) or plain text."""
+    from app.extraction.india.source import Source
+
+    if isinstance(source, str):
+        source = Source.from_text(source, hints)
+    reading = schema.reader(source) if schema.reader else None
+    answer = None
+    if llm is not None and (reading is None or needs_help(schema, reading.values, reading.confidence)):
+        answer = llm_extract(llm, model, schema, source.text)
+    return clean_values(schema, combine(schema, reading, answer)), list(getattr(reading, "items", []) or [])
+
+
+def extract_values(
+    schema: DocumentSchema, source, llm: LLMProvider | None = None, model: str = "", hints: dict | None = None
+) -> dict:
+    return extract(schema, source, llm, model, hints)[0]

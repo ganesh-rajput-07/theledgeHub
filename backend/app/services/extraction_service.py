@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app.extraction.extractor import extract_values
+from app.extraction.extractor import extract as extract_fields
 from app.extraction.rules import RuleConfig, check_config, resolve
 from app.extraction.schema import SCHEMAS, DocumentSchema, Issue, clean_values, validate
 from app.ingestion.extractors import ExtractionError, extract
@@ -112,7 +112,7 @@ def refresh_issues(
     if config is None:
         document = db.get(Document, extraction.document_id)
         config = rule_config(db, document.workspace_id, schema.key)
-    issues = validate(schema, extraction.values, config)
+    issues = validate(schema, extraction.values, config, items=extraction.line_items)
     extraction.duplicate_key = schema.duplicate_key(extraction.values)
     duplicate_rule = config.builtin.get("duplicate")
     if extraction.duplicate_key and (duplicate_rule is None or duplicate_rule.enabled):
@@ -135,6 +135,25 @@ def refresh_issues(
     extraction.issues = [asdict(issue) for issue in issues]
 
 
+def _read_source(db: Session, document: Document, schema: DocumentSchema):
+    """Positioned text (and the e-invoice QR) for PDFs; plain text for other files. The client's GSTIN from the
+    workspace rules tells the reader which party is the buyer."""
+    from app.extraction.india.source import Source, from_pdf
+
+    hints = {}
+    setting = rule_config(db, document.workspace_id, schema.key).builtin.get("buyer_is_client")
+    if setting is not None and setting.params.get("client_gstin"):
+        hints["client_gstin"] = str(setting.params["client_gstin"]).strip().upper()
+    data = Path(document.storage_path).read_bytes()
+    if (document.mime_type or "") == "application/pdf" or data[:5] == b"%PDF-":
+        try:
+            return from_pdf(data, hints)
+        except Exception as exc:
+            raise ExtractionError(f"Could not read PDF: {exc}") from exc
+    pages = extract(data, document.mime_type or "")
+    return Source.from_text("\n".join(page.text for page in pages), hints)
+
+
 def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, model: str | None) -> None:
     """Background job: read the document, extract, validate, and hand over for review."""
     extraction = db.get(Extraction, extraction_id)
@@ -144,19 +163,17 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
         return
     org_id = organization_id(db, document)
     try:
-        # Raw text, not the stored chunks: ingestion joins lines, but the rules rely on line structure.
-        pages = extract(Path(document.storage_path).read_bytes(), document.mime_type or "")
-        text = "\n".join(page.text for page in pages)
+        source = _read_source(db, document, schema)
         llm, note = None, None
         credential = db.get(ProviderCredential, credential_id) if credential_id else None
         if credential is not None and credential.organization_id == org_id and model:
             llm = build_provider_for_credential(credential)
         try:
-            extraction.values = extract_values(schema, text, llm, model or "")
+            extraction.values, extraction.line_items = extract_fields(schema, source, llm, model or "")
             extraction.model = model if llm else None
         except LLMError as exc:
             note = f"The model could not be used ({exc}); only the rule-based reader ran"
-            extraction.values = extract_values(schema, text)
+            extraction.values, extraction.line_items = extract_fields(schema, source)
         refresh_issues(db, extraction, schema, org_id)
         extraction.status, extraction.error_message = ExtractionStatus.NEEDS_REVIEW, note
     except (ExtractionError, OSError) as exc:
