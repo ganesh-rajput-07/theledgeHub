@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.extraction.values import gstin_is_valid, normalize, parse_amount, parse_date
+from app.extraction.values import STATES, gstin_is_valid, normalize, parse_amount, parse_date, state_code
 
 Severity = Literal["error", "warning"]
 AMOUNT_TOLERANCE = 0.02  # tax shown as two rounded halves (CGST + SGST) can differ from the total by a paisa
@@ -109,6 +109,10 @@ def _total_matches(values: dict, params: dict, _today: date) -> list[Problem]:
     subtotal, tax, total = (parse_amount(values.get(k)) for k in ("subtotal", "tax_total", "total"))
     if None in (subtotal, tax, total):
         return []
+    printed_round = parse_amount(values.get("round_off"))
+    if printed_round is not None and abs(round(total - (subtotal + tax + printed_round), 2)) <= AMOUNT_TOLERANCE:
+        if abs(printed_round) <= float(params.get("max_round_off") or 0):
+            return []  # the invoice prints its own round-off line and it adds up
     difference = round(total - (subtotal + tax), 2)
     if abs(difference) <= AMOUNT_TOLERANCE:
         return []
@@ -146,6 +150,81 @@ def _tax_plausible(values: dict, params: dict, _today: date) -> list[Problem]:
             )
         ]
     return []
+
+
+def _gst_split(values: dict, _params: dict, _today: date) -> list[Problem]:
+    """CGST must equal SGST; components must add up to the tax total; and the tax type must match the supply:
+    same state (supplier vs place of supply, else buyer) -> CGST + SGST, different states -> IGST."""
+    cgst, sgst, igst, tax = (parse_amount(values.get(k)) for k in ("cgst", "sgst", "igst", "tax_total"))
+    problems = []
+    if cgst is not None and sgst is not None and abs(cgst - sgst) > 0.05:
+        problems.append(Problem("cgst_sgst_differ", f"CGST {cgst:.2f} and SGST {sgst:.2f} should be equal", "sgst"))
+    parts = [v for v in (cgst, sgst, igst) if v is not None]
+    if parts and tax is not None and abs(sum(parts) - tax) > 0.05 and abs(sum(parts) - tax) > tax * 0.001:
+        message = f"CGST/SGST/IGST add up to {sum(parts):.2f}, but the tax total is {tax:.2f}"
+        problems.append(Problem("tax_parts_mismatch", message, "tax_total"))
+    supplier = str(values.get("vendor_gstin") or "")[:2]
+    destination = state_code(values.get("place_of_supply")) or str(values.get("buyer_gstin") or "")[:2]
+    if supplier in STATES and destination in STATES:
+        intra = supplier == destination
+        if intra and igst:
+            problems.append(
+                Problem(
+                    "wrong_tax_type",
+                    f"Supplier and place of supply are both in {STATES[supplier]}: "
+                    "expected CGST + SGST, but IGST is charged",
+                    "igst",
+                )
+            )
+        if not intra and (cgst or sgst):
+            problems.append(
+                Problem(
+                    "wrong_tax_type",
+                    f"Supply from {STATES[supplier]} to {STATES[destination]} is "
+                    "inter-state: expected IGST, but CGST/SGST is charged",
+                    "cgst",
+                )
+            )
+    return problems
+
+
+def _item_rates(values: dict, params: dict, _today: date) -> list[Problem]:
+    """The tax charged must match the items' GST rates (catches a wrong rate even when every total adds up)."""
+    items, tax = values.get("line_items") or [], parse_amount(values.get("tax_total"))
+    rated = [i for i in items if i.get("gst_rate") is not None and parse_amount(i.get("amount")) is not None]
+    if tax is None or not rated or len(rated) != len(items):
+        return []
+    expected = round(sum(parse_amount(i["amount"]) * float(i["gst_rate"]) / 100 for i in rated), 2)
+    allowed = float(params.get("tolerance") or 0) + 0.01 * len(rated)  # each line may round by a paisa
+    if abs(expected - tax) <= allowed:
+        return []
+    rates = ", ".join(sorted({f"{float(i['gst_rate']):g}%" for i in rated}))
+    return [
+        Problem(
+            "tax_rate_mismatch",
+            f"Tax charged is {tax:,.2f}, but the items' GST rates ({rates}) give "
+            f"{expected:,.2f}: difference {tax - expected:+,.2f}",
+            "tax_total",
+        )
+    ]
+
+
+def _items_add_up(values: dict, params: dict, _today: date) -> list[Problem]:
+    items, subtotal = values.get("line_items") or [], parse_amount(values.get("subtotal"))
+    amounts = [parse_amount(i.get("amount")) for i in items]
+    if subtotal is None or not amounts or None in amounts:
+        return []
+    total = round(sum(amounts), 2)
+    if abs(total - subtotal) <= float(params.get("tolerance") or 0) + 0.01 * len(amounts):
+        return []
+    return [
+        Problem(
+            "items_mismatch",
+            f"The {len(amounts)} item(s) add up to {total:,.2f}, but the taxable value "
+            f"is {subtotal:,.2f} (discount, freight or a missed line?)",
+            "subtotal",
+        )
+    ]
 
 
 def _date_not_future(values: dict, _params: dict, today: date) -> list[Problem]:
@@ -193,6 +272,18 @@ INVOICE_RULES: tuple[BuiltinRule, ...] = (
     BuiltinRule(
         "tax_plausible", "Tax rate is plausible", "Tax must not exceed this share of the subtotal.", True, "warning",
         (Param("max_tax_percent", "Maximum tax %", "number", 28.0),), _tax_plausible,
+    ),
+    BuiltinRule(
+        "gst_split", "GST type and split", "CGST = SGST, the parts add up, and IGST only for inter-state supply.",
+        True, "warning", (), _gst_split,
+    ),
+    BuiltinRule(
+        "item_rates", "Tax matches item GST rates", "Tax charged must equal each item's amount x its GST rate.",
+        True, "error", (Param("tolerance", "Difference allowed (₹)", "number", 1.0),), _item_rates,
+    ),
+    BuiltinRule(
+        "items_add_up", "Items add up to taxable value", "The line items must add up to the taxable value.",
+        True, "warning", (Param("tolerance", "Difference allowed (₹)", "number", 1.0),), _items_add_up,
     ),
     BuiltinRule(
         "duplicate", "Duplicate invoice", "Same vendor GSTIN and invoice number as another document.", True, "error",
