@@ -54,13 +54,14 @@ class Reading:
 
 _NUMBER = re.compile(
     r"(?<![\w/.,])(\d{1,3}(?:,\d{2})*,\d{3}(?:\.\d{1,3})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+\.\d{1,3}|\d+)"
-    r"(?:\s*/-)?(?![\w/]|\.\d|,\d|\s*%|\s*per\b)"
+    r"(?:\s*/-)?(?![\w/]|\.\d|,\d|\s*%|\s*per\b|\s*(?i:pcs|nos?|kgs?|mtrs?|units?|ltrs?|sets?|bags?|boxes|qty|sqft|sq\.?\s*ft)\b)"
 )
 
 
 def amounts_in(text: str) -> list[float]:
     """Amounts in reading order; percentages, dates and numbers glued to words are skipped."""
     text = re.sub(r"(?i)(\brs\.?|\binr|₹)(?=\d)", r"\1 ", text)  # "Rs.19,98,194.78"
+    text = re.sub(r"(\d[.,]\d{2})(?=\d{1,3},\d)", r"\1 ", text)  # OCR glued two amounts: "50,583.451,01,166.90"
     masked = text
     for _iso, start, end in find_dates(text):
         masked = masked[:start] + " " * (end - start) + masked[end:]
@@ -139,6 +140,10 @@ def _name_like(text: str) -> bool:
         return False
     if ":" in text and not _NAME_PREFIX.match(text):
         return False
+    if re.match(r"^\s*(?:[A-Za-z]{1,2}\s*-\s*)?\d+\s*[,/-]", text):  # "72, Gurugram", "D-64, Spaze": address lines
+        return False
+    if re.search(r"\bcode\b|\bs\.?\s*a\.?\s*c\b|\bh\.?\s*s\.?\s*n\b", text, re.I):  # "S.A.C Code", "HSN"
+        return False
     return not labels.is_any_label(text)
 
 
@@ -196,6 +201,8 @@ def _clean_invoice_number(text: str) -> str | None:
     if not re.fullmatch(r"[A-Za-z0-9/\-_.]+", text):
         return None
     if parse_date(text) or gstin_is_valid(text) or re.fullmatch(r"\d{1,3}(?:,\d{2,3})+\.\d{2}", text):
+        return None
+    if re.fullmatch(r"\d+\.\d+", text):  # "1.1": a decimal number, not an invoice number
         return None
     return text
 
@@ -461,9 +468,13 @@ def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
         for c, cell in enumerate(row.cells):
             # the strongest amount label in this cell ("Total Taxable Value" is a subtotal, not a total)
             hits = [h for f in AMOUNT_FIELDS if (h := labels.find(f, cell.text))]
+            # Weak, generic labels ("Tax", "Total", "Amount") must start the cell: "(tax included)" in a sentence
+            # is not a label.
+            hits = [h for h in hits if h.weight >= 8 or not re.search(r"[A-Za-z]", cell.text[: h.start])]
             if not hits:
                 continue
             hit = max(hits, key=lambda h: h.weight)
+            several = len({h.field for h in hits}) > 1
             if hit.field == "round_off" and labels.find("total", cell.text, anywhere=False):
                 continue
             segment = [hit.rest]
@@ -479,7 +490,7 @@ def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
                 segment.append(other.text)
             values = amounts_in(" ".join(segment))
             penalty = 0.0
-            if not values:
+            if not values and not several:  # a cell holding several labels can't say which value below is its own
                 below = [x for x in page.below(r, cell, 2) if not labels.is_any_label(x.text)]
                 values = amounts_in(below[0].text) if below else []
                 penalty = 1.0
@@ -499,7 +510,14 @@ def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
 
         # column totals of tables: "Total | 1,00,000.00 | 9,000.00 | ..." under "Taxable Value | Central Tax ..."
         if row.cells and re.match(r"^\W*(?:grand\s+)?total\b", row.cells[0].text, re.I):
-            for cell in row.cells[1:]:
+            first = row.cells[0]
+            cells = list(row.cells[1:])
+            if amounts_in(re.sub(r"(?i)^\W*(?:grand\s+)?total", "", first.text)):
+                # OCR glued the label to the first value ("Total3,15,600.00"): its number sits in the next column
+                share = len(re.match(r"(?i)^\W*(?:grand\s+)?total", first.text).group()) / max(1, len(first.text))
+                x0 = first.x0 + share * (first.x1 - first.x0)
+                cells.insert(0, Cell(first.text[len("total") :].strip(), x0, first.y0, first.x1, first.y1, first.page))
+            for cell in cells:
                 values = amounts_in(cell.text)
                 if not values:
                     continue
@@ -599,6 +617,14 @@ def reconcile(found: dict[str, list[Candidate]]) -> tuple[dict, dict]:
         )
         tax_cands.append(Candidate(total_tax, 9.0 + bonus, -1, "components"))
 
+    if not any(c.weight >= 8 for c in found.get("subtotal", [])):
+        # No clearly labelled taxable value (e.g. hidden by OCR): total minus tax is one more candidate. Never
+        # used when a labelled subtotal exists, so a wrong total is still flagged instead of explained away.
+        for g in _top(found.get("total", []), 2):
+            for t in _top(tax_cands, 2):
+                derived = round(float(g.value) - float(t.value), 2)
+                if derived > 0:
+                    found.setdefault("subtotal", []).append(Candidate(derived, 4.0, -1, "derived"))
     subs = [*_top(found.get("subtotal", [])), None]
     taxes = [*_top(tax_cands), None]
     totals = [*_top(found.get("total", [])), None]
@@ -621,7 +647,7 @@ def reconcile(found: dict[str, list[Candidate]]) -> tuple[dict, dict]:
                 score -= 5
         if s is not None and t is not None and float(s.value) > 0:
             ratio = float(t.value) / float(s.value)
-            score += -15 if ratio < 0 or ratio > 0.3 else 0
+            score += -30 if ratio < 0 or ratio > 0.3 else 0  # GST is at most 28% (+ cess) of the taxable value
         if s is not None and g is not None and float(s.value) > float(g.value) + 1:
             score -= 20
         if t is not None and g is not None and float(t.value) >= float(g.value):
@@ -725,6 +751,15 @@ def read(source: Source) -> Reading:
     from app.extraction.india.items import hsn_rates, read_items, with_rates
 
     reading.items = with_rates(read_items(page.rows), hsn_rates(page.rows))
+    if len(reading.items) >= 1 and "subtotal" in reading.amounts:
+        # The items' sum is the taxable value when the totals block is missing (a 'continued...' first page).
+        items_total = round(sum(float(i["amount"]) for i in reading.items), 2)
+        if not any(abs(float(c.value) - items_total) <= 0.01 for c in found["subtotal"]):
+            found["subtotal"].append(Candidate(items_total, 6.5, -1, "items"))
+            amount_values, amount_conf = reconcile(found)
+            for key, value in amount_values.items():
+                if reading.confidence.get(key, 0) < 0.9 or key == "subtotal":
+                    reading.values[key], reading.confidence[key] = value, amount_conf[key]
 
     for key, value in (source.qr or {}).items():  # the signed e-invoice QR is exact
         if key in ("vendor_gstin", "buyer_gstin", "invoice_number", "invoice_date", "irn"):
