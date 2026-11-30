@@ -1,0 +1,2337 @@
+{
+  "generated_at": "2026-10-30T09:59:39+00:00",
+  "database": "knowledgehub_eval",
+  "runs": [
+    {
+      "mode": "vector",
+      "chunk_size": 250,
+      "chunk_overlap": 50,
+      "ingestion": {
+        "documents": 6,
+        "chunks": 14,
+        "seconds": 19.4
+      },
+      "retrieval": {
+        "k_values": [
+          1,
+          3,
+          5,
+          8
+        ],
+        "recall": {
+          "1": 0.857,
+          "3": 0.964,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "precision": {
+          "1": 0.857,
+          "3": 0.321,
+          "5": 0.2,
+          "8": 0.125
+        },
+        "hit_rate": {
+          "1": 0.857,
+          "3": 0.964,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "mrr": 0.906,
+        "by_kind": {
+          "distractor": {
+            "top1": 1.0,
+            "questions": 3
+          },
+          "lookup": {
+            "top1": 0.8,
+            "questions": 15
+          },
+          "paraphrase": {
+            "top1": 0.9,
+            "questions": 10
+          }
+        },
+        "thresholds": [
+          {
+            "threshold": 0.1,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.15,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.2,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.25,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.3,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.14285714285714285,
+            "accuracy": 0.8285714285714286
+          },
+          {
+            "threshold": 0.35,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.42857142857142855,
+            "accuracy": 0.8857142857142857
+          },
+          {
+            "threshold": 0.4,
+            "answerable_attempted": 0.8571428571428571,
+            "unanswerable_refused": 0.5714285714285714,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.45,
+            "answerable_attempted": 0.6785714285714286,
+            "unanswerable_refused": 0.7142857142857143,
+            "accuracy": 0.6857142857142857
+          }
+        ],
+        "latency_ms_p50": 316.9,
+        "latency_ms_p95": 477.0,
+        "misses": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.5346
+              ],
+              [
+                "forecast-product-manual.pdf",
+                1,
+                0.5007
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4781
+              ]
+            ],
+            "rank": 5
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4828
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.457
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.4176
+              ]
+            ],
+            "rank": 3
+          },
+          {
+            "question": "How many customers does Northwind have?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                1
+              ]
+            ],
+            "got": [
+              [
+                "forecast-product-manual.pdf",
+                1,
+                0.5941
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.5766
+              ],
+              [
+                "forecast-product-manual.pdf",
+                3,
+                0.5458
+              ]
+            ],
+            "rank": 2
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                3
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.3873
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.381
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                3,
+                0.3357
+              ]
+            ],
+            "rank": 3
+          }
+        ]
+      },
+      "answers": {
+        "model": "mock-1",
+        "answered_rate": 1,
+        "fact_recall": 0.536,
+        "grounded_rate": 1,
+        "citation_precision": 0.857,
+        "unanswerable_refused": 0.143,
+        "latency_ms_p50": 96,
+        "latency_ms_p95": 408,
+        "total_tokens": 8393,
+        "rows": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 357,
+            "tokens": 544,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How much did revenue grow compared with the previous year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 316,
+            "tokens": 355,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "What share of revenue is recurring subscription revenue?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 269,
+            "tokens": 203,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 68,
+            "tokens": 425,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Who founded Northwind and when?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 47,
+            "tokens": 263,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many customers does Northwind have?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 358,
+            "tokens": 508,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 131,
+            "tokens": 431,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Where is the new data centre region being built and what will it cost?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 374,
+            "tokens": 221,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "When does the fiscal year start and end?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 408,
+            "tokens": 138,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "How much revenue did Stratus Retail AI report for fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 47,
+            "tokens": 491,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Why do we lose deals against competitors?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 56,
+            "tokens": 178,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How much funding did Helio Demand raise?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 282,
+            "tokens": 189,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How many days of paid annual leave do employees get?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 40,
+            "tokens": 317,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "Can I carry unused vacation days into next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 44,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "When is a doctor's note needed for sick leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 44,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "How long is paternity leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 47,
+            "tokens": 182,
+            "answer": "According to the documents: Parental leave. Birthing parents receive 26 weeks of fully paid maternity leave. Non-birthing parents receive 6 weeks of fully paid paternity leave, which must be taken within 12 months of the birth o [1]"
+          },
+          {
+            "question": "How many days a week can I work from home?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 96,
+            "tokens": 247,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Does the company pay for my home office setup?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 76,
+            "tokens": 118,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Can I work from another country for a while?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 53,
+            "tokens": 110,
+            "answer": "According to the documents: Working from abroad is allowed for up to 30 days per calendar year, provided the employee informs the People team at least two weeks before travelling. Longer stays abroad are not permitted because of [1]"
+          },
+          {
+            "question": "Is SMS allowed as a second factor for login?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 54,
+            "tokens": 105,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "What is the minimum password length?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 89,
+            "tokens": 102,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "I lost my laptop, what should I do and how quickly?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 249,
+            "tokens": 110,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How often are production database backups taken and how long are they kept?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 68,
+            "tokens": 112,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How far ahead does the forecast look?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 60,
+            "tokens": 168,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the API rate limit?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 96,
+            "tokens": 111,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "When will API version v2 be switched off?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 56,
+            "tokens": 113,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "How accurate are the forecasts?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 73,
+            "tokens": 169,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What support response time do Enterprise customers get for critical issues?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 125,
+            "tokens": 111,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What is the address of Northwind's Berlin office?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 116,
+            "tokens": 195,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "How many employees does Northwind have?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 103,
+            "tokens": 448,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "What is the company's dress code?",
+            "answerable": false,
+            "status": "not_found",
+            "facts_found": null,
+            "citations": 0,
+            "correct_citations": 0,
+            "latency_ms": 130,
+            "tokens": 0,
+            "answer": "I couldn't find information about this in the selected documents."
+          },
+          {
+            "question": "What was Northwind's revenue in fiscal year 2022?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 47,
+            "tokens": 543,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Who is the Chief Financial Officer?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 435,
+            "tokens": 133,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Does Northwind offer a free trial?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 373,
+            "tokens": 379,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the price of the Enterprise plan?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 433,
+            "tokens": 428,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "hybrid",
+      "chunk_size": 250,
+      "chunk_overlap": 50,
+      "ingestion": {
+        "documents": 6,
+        "chunks": 14,
+        "seconds": 19.4
+      },
+      "retrieval": {
+        "k_values": [
+          1,
+          3,
+          5,
+          8
+        ],
+        "recall": {
+          "1": 0.857,
+          "3": 0.929,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "precision": {
+          "1": 0.857,
+          "3": 0.31,
+          "5": 0.2,
+          "8": 0.125
+        },
+        "hit_rate": {
+          "1": 0.857,
+          "3": 0.929,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "mrr": 0.905,
+        "by_kind": {
+          "distractor": {
+            "top1": 1.0,
+            "questions": 3
+          },
+          "lookup": {
+            "top1": 0.867,
+            "questions": 15
+          },
+          "paraphrase": {
+            "top1": 0.8,
+            "questions": 10
+          }
+        },
+        "thresholds": [
+          {
+            "threshold": 0.1,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.15,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.2,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.25,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.3,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.14285714285714285,
+            "accuracy": 0.8285714285714286
+          },
+          {
+            "threshold": 0.35,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.42857142857142855,
+            "accuracy": 0.8857142857142857
+          },
+          {
+            "threshold": 0.4,
+            "answerable_attempted": 0.8571428571428571,
+            "unanswerable_refused": 0.5714285714285714,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.45,
+            "answerable_attempted": 0.6785714285714286,
+            "unanswerable_refused": 0.7142857142857143,
+            "accuracy": 0.6857142857142857
+          }
+        ],
+        "latency_ms_p50": 393.4,
+        "latency_ms_p95": 474.0,
+        "misses": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.5346
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4781
+              ],
+              [
+                "forecast-product-manual.pdf",
+                1,
+                0.5007
+              ]
+            ],
+            "rank": 4
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4828
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.457
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                2,
+                0.4145
+              ]
+            ],
+            "rank": 4
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                3
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.3873
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.381
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                3,
+                0.3357
+              ]
+            ],
+            "rank": 3
+          },
+          {
+            "question": "How accurate are the forecasts?",
+            "expected": [
+              [
+                "forecast-product-manual.pdf",
+                3
+              ]
+            ],
+            "got": [
+              [
+                "forecast-product-manual.pdf",
+                1,
+                0.4887
+              ],
+              [
+                "forecast-product-manual.pdf",
+                3,
+                0.4923
+              ]
+            ],
+            "rank": 2
+          }
+        ]
+      },
+      "answers": {
+        "model": "mock-1",
+        "answered_rate": 1,
+        "fact_recall": 0.536,
+        "grounded_rate": 1,
+        "citation_precision": 0.857,
+        "unanswerable_refused": 0.143,
+        "latency_ms_p50": 403,
+        "latency_ms_p95": 467,
+        "total_tokens": 8398,
+        "rows": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 354,
+            "tokens": 544,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How much did revenue grow compared with the previous year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 408,
+            "tokens": 355,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "What share of revenue is recurring subscription revenue?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 467,
+            "tokens": 203,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 452,
+            "tokens": 425,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Who founded Northwind and when?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 452,
+            "tokens": 263,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many customers does Northwind have?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 424,
+            "tokens": 512,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 331,
+            "tokens": 431,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Where is the new data centre region being built and what will it cost?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 460,
+            "tokens": 221,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "When does the fiscal year start and end?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 489,
+            "tokens": 138,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "How much revenue did Stratus Retail AI report for fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 431,
+            "tokens": 491,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Why do we lose deals against competitors?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 227,
+            "tokens": 178,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How much funding did Helio Demand raise?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 369,
+            "tokens": 189,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How many days of paid annual leave do employees get?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 460,
+            "tokens": 317,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "Can I carry unused vacation days into next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 406,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "When is a doctor's note needed for sick leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 335,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "How long is paternity leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 419,
+            "tokens": 182,
+            "answer": "According to the documents: Parental leave. Birthing parents receive 26 weeks of fully paid maternity leave. Non-birthing parents receive 6 weeks of fully paid paternity leave, which must be taken within 12 months of the birth o [1]"
+          },
+          {
+            "question": "How many days a week can I work from home?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 307,
+            "tokens": 247,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Does the company pay for my home office setup?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 395,
+            "tokens": 118,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Can I work from another country for a while?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 392,
+            "tokens": 110,
+            "answer": "According to the documents: Working from abroad is allowed for up to 30 days per calendar year, provided the employee informs the People team at least two weeks before travelling. Longer stays abroad are not permitted because of [1]"
+          },
+          {
+            "question": "Is SMS allowed as a second factor for login?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 439,
+            "tokens": 105,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "What is the minimum password length?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 407,
+            "tokens": 102,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "I lost my laptop, what should I do and how quickly?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 430,
+            "tokens": 110,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How often are production database backups taken and how long are they kept?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 414,
+            "tokens": 112,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How far ahead does the forecast look?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 363,
+            "tokens": 168,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the API rate limit?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 321,
+            "tokens": 111,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "When will API version v2 be switched off?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 388,
+            "tokens": 113,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "How accurate are the forecasts?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 109,
+            "tokens": 166,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What support response time do Enterprise customers get for critical issues?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 350,
+            "tokens": 111,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What is the address of Northwind's Berlin office?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 392,
+            "tokens": 199,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many employees does Northwind have?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 227,
+            "tokens": 448,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "What is the company's dress code?",
+            "answerable": false,
+            "status": "not_found",
+            "facts_found": null,
+            "citations": 0,
+            "correct_citations": 0,
+            "latency_ms": 338,
+            "tokens": 0,
+            "answer": "I couldn't find information about this in the selected documents."
+          },
+          {
+            "question": "What was Northwind's revenue in fiscal year 2022?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 403,
+            "tokens": 543,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Who is the Chief Financial Officer?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 395,
+            "tokens": 133,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Does Northwind offer a free trial?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 406,
+            "tokens": 379,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the price of the Enterprise plan?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 471,
+            "tokens": 428,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "vector+rerank",
+      "chunk_size": 250,
+      "chunk_overlap": 50,
+      "ingestion": {
+        "documents": 6,
+        "chunks": 14,
+        "seconds": 19.4
+      },
+      "retrieval": {
+        "k_values": [
+          1,
+          3,
+          5,
+          8
+        ],
+        "recall": {
+          "1": 0.929,
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "precision": {
+          "1": 0.929,
+          "3": 0.333,
+          "5": 0.2,
+          "8": 0.125
+        },
+        "hit_rate": {
+          "1": 0.929,
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "mrr": 0.964,
+        "by_kind": {
+          "distractor": {
+            "top1": 1.0,
+            "questions": 3
+          },
+          "lookup": {
+            "top1": 0.933,
+            "questions": 15
+          },
+          "paraphrase": {
+            "top1": 0.9,
+            "questions": 10
+          }
+        },
+        "thresholds": [
+          {
+            "threshold": 0.1,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.15,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.2,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.25,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.3,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.14285714285714285,
+            "accuracy": 0.8285714285714286
+          },
+          {
+            "threshold": 0.35,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.42857142857142855,
+            "accuracy": 0.8857142857142857
+          },
+          {
+            "threshold": 0.4,
+            "answerable_attempted": 0.8571428571428571,
+            "unanswerable_refused": 0.5714285714285714,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.45,
+            "answerable_attempted": 0.6785714285714286,
+            "unanswerable_refused": 0.7142857142857143,
+            "accuracy": 0.6857142857142857
+          }
+        ],
+        "latency_ms_p50": 1494.0,
+        "latency_ms_p95": 1997.3,
+        "misses": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4781
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.4006
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.5346
+              ]
+            ],
+            "rank": 2
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.457
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.4176
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                2,
+                0.4145
+              ]
+            ],
+            "rank": 2
+          }
+        ]
+      },
+      "answers": {
+        "model": "mock-1",
+        "answered_rate": 1,
+        "fact_recall": 0.607,
+        "grounded_rate": 1,
+        "citation_precision": 0.929,
+        "unanswerable_refused": 0.143,
+        "latency_ms_p50": 524,
+        "latency_ms_p95": 1197,
+        "total_tokens": 8404,
+        "rows": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 997,
+            "tokens": 543,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "How much did revenue grow compared with the previous year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1197,
+            "tokens": 355,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "What share of revenue is recurring subscription revenue?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 524,
+            "tokens": 203,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1347,
+            "tokens": 426,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Who founded Northwind and when?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1051,
+            "tokens": 263,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many customers does Northwind have?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 640,
+            "tokens": 512,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 982,
+            "tokens": 434,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "Where is the new data centre region being built and what will it cost?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 497,
+            "tokens": 221,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "When does the fiscal year start and end?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 76,
+            "tokens": 138,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "How much revenue did Stratus Retail AI report for fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 953,
+            "tokens": 491,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Why do we lose deals against competitors?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 611,
+            "tokens": 178,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How much funding did Helio Demand raise?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 738,
+            "tokens": 189,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How many days of paid annual leave do employees get?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1089,
+            "tokens": 317,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "Can I carry unused vacation days into next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 438,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "When is a doctor's note needed for sick leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 426,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "How long is paternity leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 393,
+            "tokens": 182,
+            "answer": "According to the documents: Parental leave. Birthing parents receive 26 weeks of fully paid maternity leave. Non-birthing parents receive 6 weeks of fully paid paternity leave, which must be taken within 12 months of the birth o [1]"
+          },
+          {
+            "question": "How many days a week can I work from home?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 773,
+            "tokens": 247,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Does the company pay for my home office setup?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 164,
+            "tokens": 118,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Can I work from another country for a while?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 414,
+            "tokens": 110,
+            "answer": "According to the documents: Working from abroad is allowed for up to 30 days per calendar year, provided the employee informs the People team at least two weeks before travelling. Longer stays abroad are not permitted because of [1]"
+          },
+          {
+            "question": "Is SMS allowed as a second factor for login?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 67,
+            "tokens": 105,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "What is the minimum password length?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 419,
+            "tokens": 102,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "I lost my laptop, what should I do and how quickly?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 265,
+            "tokens": 110,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How often are production database backups taken and how long are they kept?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 416,
+            "tokens": 112,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How far ahead does the forecast look?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1207,
+            "tokens": 168,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the API rate limit?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 365,
+            "tokens": 111,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "When will API version v2 be switched off?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 189,
+            "tokens": 113,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "How accurate are the forecasts?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 485,
+            "tokens": 169,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What support response time do Enterprise customers get for critical issues?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 109,
+            "tokens": 111,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What is the address of Northwind's Berlin office?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 533,
+            "tokens": 199,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many employees does Northwind have?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 549,
+            "tokens": 449,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "What is the company's dress code?",
+            "answerable": false,
+            "status": "not_found",
+            "facts_found": null,
+            "citations": 0,
+            "correct_citations": 0,
+            "latency_ms": 85,
+            "tokens": 0,
+            "answer": "I couldn't find information about this in the selected documents."
+          },
+          {
+            "question": "What was Northwind's revenue in fiscal year 2022?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 999,
+            "tokens": 542,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Who is the Chief Financial Officer?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 67,
+            "tokens": 133,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Does Northwind offer a free trial?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 926,
+            "tokens": 384,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "What is the price of the Enterprise plan?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1018,
+            "tokens": 423,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "hybrid+rerank",
+      "chunk_size": 250,
+      "chunk_overlap": 50,
+      "ingestion": {
+        "documents": 6,
+        "chunks": 14,
+        "seconds": 19.4
+      },
+      "retrieval": {
+        "k_values": [
+          1,
+          3,
+          5,
+          8
+        ],
+        "recall": {
+          "1": 0.929,
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "precision": {
+          "1": 0.929,
+          "3": 0.333,
+          "5": 0.2,
+          "8": 0.125
+        },
+        "hit_rate": {
+          "1": 0.929,
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0
+        },
+        "mrr": 0.964,
+        "by_kind": {
+          "distractor": {
+            "top1": 1.0,
+            "questions": 3
+          },
+          "lookup": {
+            "top1": 0.933,
+            "questions": 15
+          },
+          "paraphrase": {
+            "top1": 0.9,
+            "questions": 10
+          }
+        },
+        "thresholds": [
+          {
+            "threshold": 0.1,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.15,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.2,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.25,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.3,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.14285714285714285,
+            "accuracy": 0.8285714285714286
+          },
+          {
+            "threshold": 0.35,
+            "answerable_attempted": 1,
+            "unanswerable_refused": 0.42857142857142855,
+            "accuracy": 0.8857142857142857
+          },
+          {
+            "threshold": 0.4,
+            "answerable_attempted": 0.8571428571428571,
+            "unanswerable_refused": 0.5714285714285714,
+            "accuracy": 0.8
+          },
+          {
+            "threshold": 0.45,
+            "answerable_attempted": 0.6785714285714286,
+            "unanswerable_refused": 0.7142857142857143,
+            "accuracy": 0.6857142857142857
+          }
+        ],
+        "latency_ms_p50": 1654.0,
+        "latency_ms_p95": 2349.6,
+        "misses": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "competitor-analysis-q4.pdf",
+                1,
+                0.4781
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.4006
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.5346
+              ]
+            ],
+            "rank": 2
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "expected": [
+              [
+                "northwind-annual-report-2025.pdf",
+                2
+              ]
+            ],
+            "got": [
+              [
+                "northwind-annual-report-2025.pdf",
+                1,
+                0.457
+              ],
+              [
+                "northwind-annual-report-2025.pdf",
+                2,
+                0.4176
+              ],
+              [
+                "competitor-analysis-q4.pdf",
+                2,
+                0.4145
+              ]
+            ],
+            "rank": 2
+          }
+        ]
+      },
+      "answers": {
+        "model": "mock-1",
+        "answered_rate": 1,
+        "fact_recall": 0.607,
+        "grounded_rate": 1,
+        "citation_precision": 0.929,
+        "unanswerable_refused": 0.143,
+        "latency_ms_p50": 861,
+        "latency_ms_p95": 1412,
+        "total_tokens": 8404,
+        "rows": [
+          {
+            "question": "What was Northwind's total revenue in fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1412,
+            "tokens": 543,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "How much did revenue grow compared with the previous year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1573,
+            "tokens": 355,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "What share of revenue is recurring subscription revenue?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1256,
+            "tokens": 203,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "Was the company profitable in 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1042,
+            "tokens": 426,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Who founded Northwind and when?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 927,
+            "tokens": 263,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many customers does Northwind have?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1755,
+            "tokens": 512,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "What revenue target did the board set for next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1087,
+            "tokens": 434,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "Where is the new data centre region being built and what will it cost?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 701,
+            "tokens": 221,
+            "answer": "According to the documents: Outlook and risks For fiscal year 2026 the board approved a target of INR 540 crore in revenue. The largest planned investment is a new data centre region in Singapore, budgeted at INR 60 crore, to se [1]"
+          },
+          {
+            "question": "When does the fiscal year start and end?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 335,
+            "tokens": 138,
+            "answer": "According to the documents: Financial overview Total revenue for fiscal year 2025 was INR 412 crore, an increase of 38 percent over the INR 298 crore reported for fiscal year 2024. Recurring subscription revenue made up 81 perce [1]"
+          },
+          {
+            "question": "How much revenue did Stratus Retail AI report for fiscal year 2025?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 995,
+            "tokens": 491,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Why do we lose deals against competitors?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1117,
+            "tokens": 178,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How much funding did Helio Demand raise?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1209,
+            "tokens": 189,
+            "answer": "According to the documents: Second competitor: Helio Demand, a Singapore company, focuses on logistics. Helio raised a USD 45 million Series C in October 2025 and is expanding into India. Win/loss: in Q4 2025 Northwind won 62 pe [1]"
+          },
+          {
+            "question": "How many days of paid annual leave do employees get?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 955,
+            "tokens": 317,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "Can I carry unused vacation days into next year?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 82,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "When is a doctor's note needed for sick leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 207,
+            "tokens": 123,
+            "answer": "According to the documents: Leave policy (effective 1 January 2025) Every full-time employee is entitled to 24 days of paid annual leave per calendar year. Up to 8 unused days can be carried over to the next year; the rest lapse [1]"
+          },
+          {
+            "question": "How long is paternity leave?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 856,
+            "tokens": 182,
+            "answer": "According to the documents: Parental leave. Birthing parents receive 26 weeks of fully paid maternity leave. Non-birthing parents receive 6 weeks of fully paid paternity leave, which must be taken within 12 months of the birth o [1]"
+          },
+          {
+            "question": "How many days a week can I work from home?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1154,
+            "tokens": 247,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Does the company pay for my home office setup?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 345,
+            "tokens": 118,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "Can I work from another country for a while?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 431,
+            "tokens": 110,
+            "answer": "According to the documents: Working from abroad is allowed for up to 30 days per calendar year, provided the employee informs the People team at least two weeks before travelling. Longer stays abroad are not permitted because of [1]"
+          },
+          {
+            "question": "Is SMS allowed as a second factor for login?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 418,
+            "tokens": 105,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "What is the minimum password length?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 397,
+            "tokens": 102,
+            "answer": "According to the documents: Information security policy All employees must enable multi-factor authentication on their Northwind account, using an authenticator app or a hardware key. SMS codes are not accepted. Passwords must b [1]"
+          },
+          {
+            "question": "I lost my laptop, what should I do and how quickly?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 332,
+            "tokens": 110,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How often are production database backups taken and how long are they kept?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 440,
+            "tokens": 112,
+            "answer": "According to the documents: Security incidents, including lost laptops and suspected phishing, must be reported to security@northwind.example within 1 hour of discovery. Customer data is encrypted at rest with AES-256 and in tra [1]"
+          },
+          {
+            "question": "How far ahead does the forecast look?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 990,
+            "tokens": 168,
+            "answer": "According to the documents: Northwind Forecast - product manual (version 4.2) Northwind Forecast produces a 13-week demand forecast for every product and location, refreshed every night at 02:00 local time. Forecasts include an [1]"
+          },
+          {
+            "question": "What is the API rate limit?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 413,
+            "tokens": 111,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "When will API version v2 be switched off?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 438,
+            "tokens": 113,
+            "answer": "According to the documents: REST API The public REST API allows 600 requests per minute per API key. Requests above the limit receive HTTP 429 with a Retry-After header. API keys are created by workspace administrators in Settin [1]"
+          },
+          {
+            "question": "How accurate are the forecasts?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": true,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 1201,
+            "tokens": 169,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What support response time do Enterprise customers get for critical issues?",
+            "answerable": true,
+            "status": "completed",
+            "facts_found": false,
+            "citations": 1,
+            "correct_citations": 1,
+            "latency_ms": 808,
+            "tokens": 111,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          },
+          {
+            "question": "What is the address of Northwind's Berlin office?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1385,
+            "tokens": 199,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "How many employees does Northwind have?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 893,
+            "tokens": 449,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "What is the company's dress code?",
+            "answerable": false,
+            "status": "not_found",
+            "facts_found": null,
+            "citations": 0,
+            "correct_citations": 0,
+            "latency_ms": 96,
+            "tokens": 0,
+            "answer": "I couldn't find information about this in the selected documents."
+          },
+          {
+            "question": "What was Northwind's revenue in fiscal year 2022?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 1063,
+            "tokens": 542,
+            "answer": "According to the documents: Competitor analysis - Q4 2025 Our closest competitor is Stratus Retail AI, headquartered in Bengaluru. Stratus reported revenue of INR 655 crore for fiscal year 2025, growing 21 percent year on year. [1]"
+          },
+          {
+            "question": "Who is the Chief Financial Officer?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 262,
+            "tokens": 133,
+            "answer": "According to the documents: Northwind Analytics - Annual Report 2025 Letter from the CEO. 2025 was the year Northwind Analytics became a profitable company. We closed the year with 1,240 customers across 31 countries, up from 90 [1]"
+          },
+          {
+            "question": "Does Northwind offer a free trial?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 665,
+            "tokens": 384,
+            "answer": "According to the documents: Remote and hybrid work policy Employees may work remotely up to 3 days per week. Teams agree on two common office days so that people meet in person regularly. Fully remote arrangements need approval [1]"
+          },
+          {
+            "question": "What is the price of the Enterprise plan?",
+            "answerable": false,
+            "status": "completed",
+            "facts_found": null,
+            "citations": 1,
+            "correct_citations": 0,
+            "latency_ms": 861,
+            "tokens": 423,
+            "answer": "According to the documents: Accuracy and support On the 2025 benchmark of 120 retail customers, Northwind Forecast achieved a mean absolute percentage error (MAPE) of 11.8 percent at the weekly level. Support is available 24/7 f [1]"
+          }
+        ]
+      }
+    }
+  ]
+}
