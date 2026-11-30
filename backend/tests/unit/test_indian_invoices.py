@@ -379,3 +379,43 @@ def test_excel_export_has_a_line_items_sheet():
     sheet = load_workbook(io.BytesIO(data))["Line items"]
     assert [c.value for c in sheet[2]] == ["SG/1", "=HYPERLINK(1)", SUPPLIER, "Yarn", "5510", 2, 50, 5, 100, "a.pdf"]
     assert sheet["B2"].data_type == "s"  # a formula-looking vendor name stays plain text
+
+
+# ---------------------------------------------------------------- lessons from real invoices (real_invoices.py)
+
+
+def test_real_world_value_formats():
+    assert words_to_amount("Six Thousand One Hundred Fifty-three Point Six Five only") == 6153.65  # Amazon
+    assert parse_date("8/29/2021") == "2021-08-29"  # LinkedIn: only a month-first reading is a real date
+    assert parse_date("05/09/2026") == "2026-09-05"  # ambiguous dates stay day-first (Indian)
+    assert repair_gstin("06AAGCE1154J17S") == "06AAGCE1154J1ZS"  # OCR read the fixed 'Z' as 7
+    from app.extraction.values import gstin_is_valid
+
+    assert gstin_is_valid("9917SGP29002OSR")  # foreign online-service supplier (OIDAR) format
+
+
+def test_ocr_glue_and_quantities():
+    assert amounts_in("50,583.451,01,166.90") == [50583.45, 101166.9]
+    assert amounts_in("Grand Total | 1.00 Pcs. | 28,350.00") == [28350.0]
+    assert amounts_in("Total 1,792.00 Sqft 3,72,408.00") == [372408.0]
+
+
+def test_tax_in_a_sentence_is_not_a_tax_label():
+    text = "Subtotal: 2,400.00\nGST: 18%   432.00\nYou'll pay 2,832.00 each month (tax included)   Balance: 0.00\n"
+    assert read(Source.from_text(text)).values["tax_total"] == 432.0
+
+
+def test_labels_and_address_lines_are_not_party_names():
+    from app.extraction.india.reader import _name_like
+
+    for text in (
+        "Bill From / Ship From",
+        "Reference No. & Date.",
+        "Due Date",
+        "Address",
+        "72, Gurugram",
+        "D-64,SPAZE PRIVY",
+        "S.A.C Code",
+    ):
+        assert not _name_like(text), text
+    assert _name_like("Microsoft Corporation (India) Private Limited")
