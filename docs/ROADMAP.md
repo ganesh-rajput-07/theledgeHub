@@ -123,6 +123,6 @@ From [CA-gap-analysis.md](CA-gap-analysis.md):
 
 - A wrong GST rate is caught only when the invoice prints the rate (per item or in the HSN summary).
 - Output is Excel; no Tally, no GSTR-2B yet.
-- Accuracy measured on generated invoices only (100% of fields on 100 invoices in 5 layouts incl. scans); real invoices still to be measured.
+- Accuracy: 100% of fields on 100 generated invoices, **78% on 47 real invoices** from public datasets (low-resolution images, answer keys with their own mistakes). Weakest on real invoices: buyer name (72%), invoice number (68%; e.g. Microsoft's "Payment Ref"), tax total (71%). Measure again on a CA firm's own invoices.
 - Q&A needs an AI provider key for real answers.
 - The app runs from the terminal until the installer exists.
