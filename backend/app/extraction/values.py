@@ -57,6 +57,13 @@ def words_to_amount(text: str) -> float | None:
     """'INR One Lakh Eighteen Thousand One and Fifty paise Only' -> 118001.5 (Indian numbering)."""
     cleaned = re.sub(r"[^a-z& ]", " ", text.lower().replace("-", " "))
     words = cleaned.split()
+    if "point" in words:  # "Six Thousand One Hundred Fifty-three Point Six Five only"
+        cut = words.index("point")
+        digits = [_ONES.get(w) for w in words[cut + 1 :] if w not in ("only", "rupees", "paise")]
+        whole = _words_to_int(words[:cut])
+        if whole is None or not digits or any(d is None or d > 9 for d in digits):
+            return None
+        return round(whole + float("0." + "".join(str(d) for d in digits)), 2)
     if "paise" in words or "paisa" in words:
         cut = max((i for i, w in enumerate(words) if w in ("and", "&", "rupees", "rupee")), default=None)
         end = next(i for i, w in enumerate(words) if w in ("paise", "paisa"))
@@ -119,6 +126,8 @@ def find_dates(text: str) -> list[tuple[str, int, int]]:
                 parsed = _make_date(int(c), _MONTHS[a.lower()], int(b))
             else:
                 parsed = _make_date(int(c), int(b), int(a))
+                if parsed is None and int(b) > 12 and int(a) <= 12:
+                    parsed = _make_date(int(c), int(a), int(b))  # "8/29/2021": only a US month-first reading works
             if parsed:
                 found.append((parsed.isoformat(), match.start(), match.end()))
                 taken.append((match.start(), match.end()))
@@ -139,10 +148,15 @@ def parse_date(value) -> str | None:
 # ---------------------------------------------------------------- GSTIN
 
 
+# Foreign suppliers of online services (OIDAR, e.g. LinkedIn Singapore: 9917SGP29002OSR) and UN bodies have their
+# own 15-character format with the same check character.
+_GSTIN_SPECIAL = re.compile(r"\d{4}[A-Z]{3}\d{5}[A-Z0-9]{3}")
+
+
 def gstin_is_valid(value) -> bool:
     """Format plus the check character, so an OCR slip (O for 0, S for 5) is caught."""
     text = str(value).strip().upper()
-    if not _GSTIN.fullmatch(text):
+    if not (_GSTIN.fullmatch(text) or _GSTIN_SPECIAL.fullmatch(text)):
         return False
     total = 0
     for i, char in enumerate(text[:14]):
@@ -172,7 +186,7 @@ def repair_gstin(raw: str) -> str | None:
         elif kind == "L":
             char = _TO_LETTER.get(char, char)
         elif kind == "Z":
-            char = "Z" if char in "2Z" else char
+            char = "Z" if char in "27Z" else char  # this position is always Z; OCR reads it as 2 or 7
         fixed.append(char)
     candidate = "".join(fixed)
     return candidate if gstin_is_valid(candidate) else None
