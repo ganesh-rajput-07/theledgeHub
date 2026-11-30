@@ -90,22 +90,25 @@ Amount Payable: Rs. 12,000.00
 
 
 def test_rules_skip_document_titles_for_the_vendor_name():
-    from app.extraction.invoice import extract_invoice
-
-    assert extract_invoice(REAL_WORLD_LAYOUT)["vendor_name"] == "Shree Krishna Textiles Pvt Ltd"
+    assert extract_values(INVOICE, REAL_WORLD_LAYOUT)["vendor_name"] == "Shree Krishna Textiles Pvt Ltd"
 
 
 def test_rules_read_common_tax_and_total_layouts():
-    from app.extraction.invoice import extract_invoice
-
-    values = extract_invoice(REAL_WORLD_LAYOUT)
-    assert values["tax_total"] == 1830.40  # CGST @ 9%: ... and SGST (9%) on X = Y (last amount, not the base)
-    assert values["subtotal"] == "10,169.20"
-    assert values["total"] == "12,000.00"
+    values = extract_values(INVOICE, REAL_WORLD_LAYOUT)
+    assert (values["cgst"], values["sgst"], values["tax_total"]) == (915.20, 915.20, 1830.40)
+    assert values["subtotal"] == 10169.20
+    assert (values["round_off"], values["total"]) == (0.40, 12000.00)
 
 
-def test_tax_row_with_both_labels_and_repeated_lines_takes_the_totals():
-    from app.extraction.invoice import _tax_total
+def test_confident_rules_skip_the_llm_entirely():
+    llm = FakeLLM('{"total": 1}')
+    values = extract_values(INVOICE, REAL_WORLD_LAYOUT.replace("GSTIN: 24AAACS1234A1Z1", ""), llm, "m")
+    assert values["total"] == 12000.00  # the reconciled total is trusted over the model
 
-    lines = ["CGST 9% 450.00", "CGST 9% 450.00", "Total CGST 900.00  Total SGST 900.00"]
-    assert _tax_total(lines) == 1800.00
+
+def test_llm_only_fills_what_the_rules_missed():
+    llm = FakeLLM('{"buyer_gstin": "27AAPFU0939F1ZV", "total": 99}')
+    values = extract_values(INVOICE, INVOICE_TEXT, llm, "m")
+    assert llm.prompts, "an unsure/missing field should ask the model"
+    assert values["buyer_gstin"] == "27AAPFU0939F1ZV"
+    assert values["total"] == 1180.0

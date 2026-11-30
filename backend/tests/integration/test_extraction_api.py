@@ -32,6 +32,7 @@ def test_invoice_values_are_read_and_valid(api, seed, scanned):
         assert values[key] == truth[key], key
     for key in ("subtotal", "tax_total", "total"):
         assert abs(values[key] - truth[key]) <= 0.02, key
+    assert [round(i["amount"], 2) for i in result["line_items"]] == [line["amount"] for line in truth["lines"]]
 
 
 def test_wrong_total_is_flagged_and_blocks_approval(api):
