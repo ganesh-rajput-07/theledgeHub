@@ -13,3 +13,4 @@ node_modules/
 backend/evaluation/results/
 models/*
 backend/evaluation/invoices_data/
+backend/evaluation/real_invoices_data/
