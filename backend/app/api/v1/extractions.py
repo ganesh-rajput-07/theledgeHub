@@ -158,6 +158,7 @@ def export_extractions(
     data = to_xlsx(
         schema,
         [(e.document.filename, e.values, e.reviewed_at.date() if e.reviewed_at else None) for e in reversed(rows)],
+        [e.line_items or [] for e in reversed(rows)],
     )
     audit_service.record(
         db,

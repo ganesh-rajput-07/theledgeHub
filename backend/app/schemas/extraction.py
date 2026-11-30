@@ -53,6 +53,7 @@ class ExtractionRead(BaseModel):
     schema_key: str
     status: str
     values: dict[str, Any]
+    line_items: list[dict[str, Any]] = []
     issues: list[IssueRead]
     model: str | None
     error_message: str | None

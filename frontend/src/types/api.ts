@@ -163,6 +163,15 @@ export interface ExtractionIssue {
   severity: "error" | "warning";
 }
 
+export interface LineItem {
+  description: string;
+  hsn: string | null;
+  qty: number | null;
+  rate: number | null;
+  gst_rate: number | null;
+  amount: number;
+}
+
 export interface Extraction {
   id: string;
   document_id: string;
@@ -170,6 +179,7 @@ export interface Extraction {
   schema_key: string;
   status: "processing" | "needs_review" | "approved" | "failed";
   values: Record<string, string | number | null>;
+  line_items?: LineItem[];
   issues: ExtractionIssue[];
   model: string | null;
   error_message: string | null;

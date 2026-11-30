@@ -28,6 +28,8 @@ class Extraction(Base):
     status: Mapped[str] = mapped_column(String(30), default=ExtractionStatus.PROCESSING, nullable=False)
     values: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}", nullable=False)
     issues: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
+    # Line items read from the invoice: [{description, hsn, qty, rate, gst_rate, amount}]
+    line_items: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
     # Normalized identity of the document (e.g. vendor GSTIN + invoice number), for duplicate detection.
     duplicate_key: Mapped[str | None] = mapped_column(Text, index=True)
     model: Mapped[str | None] = mapped_column(Text)

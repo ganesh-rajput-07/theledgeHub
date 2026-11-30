@@ -17,7 +17,7 @@ import {
   useProviders,
   useWorkspace,
 } from "@/lib/queries";
-import type { Extraction, ExtractionSchema } from "@/types/api";
+import type { Extraction, ExtractionSchema, LineItem } from "@/types/api";
 
 const statusBadge: Record<Extraction["status"], { color: "gray" | "yellow" | "green" | "red"; label: string }> = {
   processing: { color: "yellow", label: "Reading…" },
@@ -91,6 +91,7 @@ function Editor({
             );
           })}
         </Card>
+        {!!extraction.line_items?.length && <LineItems items={extraction.line_items} />}
         {extraction.issues
           .filter((i) => i.field === null)
           .map((i) => (
@@ -116,6 +117,54 @@ function Editor({
         </div>
       </div>
     </div>
+  );
+}
+
+const money = (n: number | null) =>
+  n === null || n === undefined ? "" : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Read-only: the items as printed, so the reviewer can see where the per-rate tax check comes from. */
+function LineItems({ items }: { items: LineItem[] }) {
+  const total = items.reduce((sum, i) => sum + i.amount, 0);
+  const tax = items.every((i) => i.gst_rate !== null)
+    ? items.reduce((sum, i) => sum + (i.amount * (i.gst_rate ?? 0)) / 100, 0)
+    : null;
+  return (
+    <Card className="overflow-x-auto p-4">
+      <p className="mb-2 text-xs font-medium text-slate-600">Line items ({items.length})</p>
+      <table className="w-full text-xs">
+        <thead className="text-left text-slate-500">
+          <tr>
+            <th className="py-1 pr-2 font-medium">Description</th>
+            <th className="py-1 pr-2 font-medium">HSN/SAC</th>
+            <th className="py-1 pr-2 text-right font-medium">Qty</th>
+            <th className="py-1 pr-2 text-right font-medium">Rate</th>
+            <th className="py-1 pr-2 text-right font-medium">GST %</th>
+            <th className="py-1 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, index) => (
+            <tr key={index} className="border-t border-slate-100">
+              <td className="py-1 pr-2">{item.description}</td>
+              <td className="py-1 pr-2 font-mono">{item.hsn ?? ""}</td>
+              <td className="py-1 pr-2 text-right">{item.qty ?? ""}</td>
+              <td className="py-1 pr-2 text-right">{money(item.rate)}</td>
+              <td className="py-1 pr-2 text-right">{item.gst_rate === null ? "" : `${item.gst_rate}%`}</td>
+              <td className="py-1 text-right">{money(item.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="border-t border-slate-200 font-medium">
+          <tr>
+            <td className="py-1" colSpan={5}>
+              Items total{tax !== null && <span className="font-normal text-slate-500"> · GST by item rates {money(tax)}</span>}
+            </td>
+            <td className="py-1 text-right">{money(total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </Card>
   );
 }
 
