@@ -258,6 +258,10 @@ VOCABULARY: dict[str, list[Label]] = {
             "seller name",
             "consignor",
             "details of seller",
+            "bill from ship from",
+            "ship from",
+            "dispatch from",
+            "despatch from",
         ),
         *_phrases(8, "seller", "supplier", "vendor", "from"),
     ],
@@ -293,6 +297,8 @@ VOCABULARY: dict[str, list[Label]] = {
             "total including tax",
             "amount chargeable",
             "total bill value",
+            "total charges",
+            "total amount due",
             "net invoice value",
         ),
         *_phrases(
@@ -340,9 +346,11 @@ VOCABULARY: dict[str, list[Label]] = {
             "goods value",
             "item total",
             "net value",
-            "amount",
             "total amount of goods",
+            "charges",
+            "total net amount",
         ),
+        *_phrases(4, "amount"),
     ],
     "tax_total": [
         *_phrases(
@@ -569,6 +577,14 @@ NOT_BEFORE = {
         "survey",
         "block",
         "door",
+        "shed",
+        "house",
+        "h",
+        "building",
+        "gala",
+        "unit",
+        "floor",
+        "ward",
     },
     "invoice_date": {
         "due",
@@ -754,12 +770,19 @@ def is_any_label(text: str) -> bool:
         hit = find(field, text)
         if hit is not None and hit.weight >= 6 and not hit.rest:
             return True
+    for field in ("seller", "buyer", "consignee"):  # "Bill From / Ship From", "Sold By :"
+        hit = find(field, text, anywhere=False)
+        if hit is not None and hit.weight >= 8:
+            if not hit.rest or any(find(f, hit.rest, anywhere=False) for f in ("seller", "buyer", "consignee")):
+                return True
     lowered = text.lower()
     return bool(
         re.fullmatch(
             r"[\W_]*(?:e[\s-]?way\s*bill|ack(?:nowledgement)?|buyer'?s?\s*order|order|"
             r"dispatch(?:ed)?|despatch|delivery\s*note|mode|terms|destination|reference|"
-            r"other\s*references?|vehicle|lr|motor|transport)[\w\s.:/#'()-]*",
+            r"other\s*references?|vehicle|lr|motor|transport|due\s*date|address|billing\s*period|"
+            r"payment|statement|place|state|city|country|pin\s*code|phone|e-?mail|website)"
+            r"[\w\s.:/#'()&,-]*",
             lowered,
         )
     ) and not re.search(r"\d", lowered)
