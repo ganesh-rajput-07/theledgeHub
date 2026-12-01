@@ -172,6 +172,26 @@ export interface LineItem {
   amount: number;
 }
 
+export interface ExtractionHistory {
+  runs: {
+    id: string;
+    engine: string;
+    model: string | null;
+    schema_version: string;
+    status: string;
+    values: Record<string, string | number | null>;
+    note: string | null;
+    created_at: string;
+  }[];
+  events: {
+    action: "extracted" | "corrected" | "approved" | "rejected";
+    user_email: string | null;
+    changes: Record<string, { from: string | number | null; to: string | number | null }>;
+    note: string | null;
+    created_at: string;
+  }[];
+}
+
 export interface FieldEvidence {
   confidence: number;
   source: "rules" | "qr" | "memory" | "llm" | "manual";
@@ -185,7 +205,7 @@ export interface Extraction {
   document_id: string;
   filename: string;
   schema_key: string;
-  status: "processing" | "needs_review" | "approved" | "failed";
+  status: "processing" | "needs_review" | "approved" | "rejected" | "failed";
   values: Record<string, string | number | null>;
   line_items?: LineItem[];
   vendor_memory?: number | null;

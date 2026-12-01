@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Download, ListChecks, Play, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { Badge, Button, Card, EmptyState, ErrorText, Input, PageHeader, Select, Spinner } from "@/components/ui";
 import { api, fileUrl } from "@/lib/api";
-import { cn } from "@/lib/format";
+import { cn, formatDate } from "@/lib/format";
 import {
   keys,
   useDocuments,
@@ -17,7 +17,7 @@ import {
   useProviders,
   useWorkspace,
 } from "@/lib/queries";
-import type { Extraction, ExtractionSchema, FieldEvidence, LineItem } from "@/types/api";
+import type { Extraction, ExtractionHistory, ExtractionSchema, FieldEvidence, LineItem } from "@/types/api";
 
 /** Below this the reader is unsure: the field is outlined so the reviewer checks it first. */
 const UNSURE = 0.8;
@@ -58,6 +58,7 @@ const statusBadge: Record<Extraction["status"], { color: "gray" | "yellow" | "gr
   processing: { color: "yellow", label: "Reading…" },
   needs_review: { color: "gray", label: "Needs review" },
   approved: { color: "green", label: "Approved" },
+  rejected: { color: "red", label: "Rejected" },
   failed: { color: "red", label: "Failed" },
 };
 
@@ -84,6 +85,14 @@ function Editor({
     mutationFn: () => api(`${base}/approve`, { method: "POST" }),
     onSuccess: onChanged,
   });
+  const reject = useMutation({
+    mutationFn: (reason: string) => api(`${base}/reject`, { method: "POST", json: { reason } }),
+    onSuccess: onChanged,
+  });
+  function askReject() {
+    const reason = window.prompt("Why reject this document? (kept in the history; it will never be exported)");
+    if (reason && reason.trim()) reject.mutate(reason.trim());
+  }
   const [page, setPage] = useState<number | null>(null);
   const errors = extraction.issues.filter((i) => i.severity === "error");
   const issuesFor = (key: string) => extraction.issues.filter((i) => i.field === key);
@@ -144,6 +153,7 @@ function Editor({
           })}
         </Card>
         {!!extraction.line_items?.length && <LineItems items={extraction.line_items} />}
+        <History documentId={extraction.document_id} version={extraction.updated_at} />
         {extraction.issues
           .filter((i) => i.field === null)
           .map((i) => (
@@ -152,7 +162,7 @@ function Editor({
               {i.message}
             </p>
           ))}
-        <ErrorText error={save.error ?? approve.error} />
+        <ErrorText error={save.error ?? approve.error ?? reject.error} />
         <div className="flex items-center gap-2">
           <Button variant="secondary" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>
             Save changes
@@ -165,6 +175,15 @@ function Editor({
           >
             <CheckCircle2 className="size-4" />
             {extraction.status === "approved" ? "Approved" : "Approve"}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={dirty || extraction.status === "rejected"}
+            loading={reject.isPending}
+            onClick={askReject}
+          >
+            <XCircle className="size-4" />
+            {extraction.status === "rejected" ? "Rejected" : "Reject"}
           </Button>
         </div>
       </div>
@@ -220,6 +239,60 @@ function LineItems({ items }: { items: LineItem[] }) {
   );
 }
 
+const ACTION_LABEL: Record<ExtractionHistory["events"][number]["action"], string> = {
+  extracted: "Extracted",
+  corrected: "Corrected",
+  approved: "Approved",
+  rejected: "Rejected",
+};
+
+/** Every run and every decision, newest first: nothing is overwritten, so the original reading stays visible. */
+function History({ documentId, version }: { documentId: string; version: string }) {
+  const { data } = useQuery({
+    queryKey: ["extraction-history", documentId, version],
+    queryFn: () => api<ExtractionHistory>(`documents/${documentId}/extraction/history`),
+  });
+  if (!data?.events.length) return null;
+  return (
+    <details className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
+      <summary className="cursor-pointer font-medium text-slate-600">History ({data.events.length})</summary>
+      <ul className="mt-2 space-y-2">
+        {data.events.map((event, index) => (
+          <li key={index} className="border-l-2 border-slate-200 pl-2">
+            <p>
+              <b>{ACTION_LABEL[event.action]}</b> · {formatDate(event.created_at)}
+              {event.user_email && <> · {event.user_email}</>}
+            </p>
+            {event.note && <p className="text-slate-500">{event.note}</p>}
+            {Object.entries(event.changes).map(([field, change]) => (
+              <p key={field} className="text-slate-500">
+                {field}: <s>{String(change.from ?? "—")}</s> → {String(change.to ?? "—")}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "needs_review", label: "Needs review" },
+  { key: "exceptions", label: "Exceptions" },
+  { key: "approved", label: "Approved" },
+  { key: "rejected", label: "Rejected" },
+] as const;
+
+/** Same rule as the server's exception queue: failed, rejected, or blocked by an error. */
+function isException(e: Extraction): boolean {
+  return (
+    e.status === "failed" ||
+    e.status === "rejected" ||
+    (e.status === "needs_review" && e.issues.some((i) => i.severity === "error"))
+  );
+}
+
 export default function ReviewPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const queryClient = useQueryClient();
@@ -229,6 +302,10 @@ export default function ReviewPage() {
   const { data: documents } = useDocuments(workspaceId);
   const { data: extractions, isLoading, error } = useExtractions(workspaceId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  const shown = (extractions ?? []).filter((e) =>
+    filter === "all" ? true : filter === "exceptions" ? isException(e) : e.status === filter,
+  );
   const [providerId, setProviderId] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.extractions(workspaceId) });
 
@@ -236,7 +313,7 @@ export default function ReviewPage() {
   const provider = providers?.find((p) => p.id === providerId);
   const extracted = new Set(extractions?.map((e) => e.document_id));
   const pending = documents?.filter((d) => !extracted.has(d.id)) ?? [];
-  const selected = extractions?.find((e) => e.document_id === selectedId) ?? extractions?.[0];
+  const selected = shown.find((e) => e.document_id === selectedId) ?? shown[0];
 
   const run = useMutation({
     mutationFn: async (ids: string[]) => {
@@ -305,8 +382,27 @@ export default function ReviewPage() {
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-[18rem_1fr] gap-4">
             <Card className="overflow-y-auto">
+              <div className="flex flex-wrap gap-1 border-b border-slate-100 p-2">
+                {FILTERS.map((f) => {
+                  const count = (extractions ?? []).filter((e) =>
+                    f.key === "all" ? true : f.key === "exceptions" ? isException(e) : e.status === f.key,
+                  ).length;
+                  return (
+                    <button
+                      key={f.key}
+                      onClick={() => setFilter(f.key)}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-xs",
+                        filter === f.key ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+                      )}
+                    >
+                      {f.label} {count}
+                    </button>
+                  );
+                })}
+              </div>
               <ul className="divide-y divide-slate-100">
-                {extractions.map((e) => (
+                {shown.map((e) => (
                   <li key={e.id}>
                     <button
                       onClick={() => setSelectedId(e.document_id)}
