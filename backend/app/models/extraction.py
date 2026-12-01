@@ -32,6 +32,8 @@ class Extraction(Base):
     line_items: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
     # Compact copy of the page layout (cells with positions), so approving can teach vendor memory without re-OCR.
     layout: Mapped[dict | None] = mapped_column(JSONB)
+    # Per field: {confidence, source (rules/qr/memory/llm/manual), page, box, snippet}: why each value was extracted.
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}", nullable=False)
     # Set when a learned vendor template was used: how many approved invoices it was learned from.
     vendor_memory: Mapped[int | None] = mapped_column(Integer)
     # Normalized identity of the document (e.g. vendor GSTIN + invoice number), for duplicate detection.

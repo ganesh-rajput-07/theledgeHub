@@ -56,6 +56,7 @@ class ExtractionRead(BaseModel):
     line_items: list[dict[str, Any]] = []
     # How many approved invoices of this vendor taught the memory used to read this one (None: not used).
     vendor_memory: int | None = None
+    evidence: dict[str, Any] = {}
     issues: list[IssueRead]
     model: str | None
     error_message: str | None

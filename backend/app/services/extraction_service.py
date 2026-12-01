@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app.extraction.extractor import extract as extract_fields
+from app.extraction.extractor import extract_detailed
 from app.extraction.rules import RuleConfig, check_config, resolve
 from app.extraction.schema import SCHEMAS, DocumentSchema, Issue, clean_values, validate
 from app.ingestion.extractors import ExtractionError, extract
@@ -171,14 +171,13 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
             llm = build_provider_for_credential(credential)
         try:
             template, samples = _vendor_template(db, org_id, schema, source)
-            extraction.values, extraction.line_items = extract_fields(
-                schema, source, llm, model or "", template=template
-            )
+            result = extract_detailed(schema, source, llm, model or "", template=template)
             extraction.vendor_memory = samples
             extraction.model = model if llm else None
         except LLMError as exc:
             note = f"The model could not be used ({exc}); only the rule-based reader ran"
-            extraction.values, extraction.line_items = extract_fields(schema, source, template=template)
+            result = extract_detailed(schema, source, template=template)
+        extraction.values, extraction.line_items, extraction.evidence = result.values, result.items, result.evidence
         if schema.key == "invoice":
             from app.extraction.india.memory import snapshot
 
@@ -204,7 +203,13 @@ def update_values(db: Session, extraction: Extraction, document: Document, patch
     """Reviewer corrections. An approved extraction goes back to review once edited."""
     _require_reviewable(extraction)
     schema = get_schema(extraction.schema_key)
+    before = dict(extraction.values)
     extraction.values = clean_values(schema, {**extraction.values, **patch})
+    evidence = dict(extraction.evidence or {})
+    for key, value in extraction.values.items():
+        if value != before.get(key):  # a reviewer's value is certain; the page location no longer applies
+            evidence[key] = {"confidence": 1.0, "source": "manual"}
+    extraction.evidence = evidence
     extraction.status = ExtractionStatus.NEEDS_REVIEW
     extraction.reviewed_by = extraction.reviewed_at = None
     refresh_issues(db, extraction, schema, organization_id(db, document))
