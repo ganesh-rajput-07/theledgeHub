@@ -14,10 +14,18 @@ class FieldRead(BaseModel):
     required: bool
 
 
+class ExportColumnRead(BaseModel):
+    key: str
+    label: str
+    type: str
+    level: str  # "document", or "item" (one row per line item)
+
+
 class SchemaRead(BaseModel):
     key: str
     name: str
     fields: list[FieldRead]
+    export_columns: list[ExportColumnRead] = []
 
 
 class IssueRead(BaseModel):

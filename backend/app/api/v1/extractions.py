@@ -1,12 +1,13 @@
 import uuid
+from dataclasses import asdict
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, status
 from sqlalchemy import select
 
 from app.api.deps import ClientIP, CurrentUser, DbSession, DocumentDep, WorkspaceDep, require_manager
-from app.extraction.export import to_xlsx
+from app.extraction.export import columns_for, default_columns, table, templated_xlsx, to_csv, to_json, to_xlsx
 from app.extraction.rules import CATALOG, OPERATORS_BY_TYPE, RuleConfig, RuleConfigError
 from app.models import Document, Extraction, ExtractionStatus, ProviderCredential
 from app.schemas.extraction import (
@@ -22,7 +23,7 @@ from app.schemas.extraction import (
     RuleParamRead,
     SchemaRead,
 )
-from app.services import audit_service
+from app.services import audit_service, export_template_service
 from app.services import extraction_service as service
 from app.tasks.extraction_tasks import run_extraction_task
 
@@ -45,7 +46,13 @@ def _existing(db: DbSession, document: Document) -> Extraction:
 @router.get("/extraction-schemas", response_model=list[SchemaRead])
 def list_schemas(_user: CurrentUser):
     return [
-        SchemaRead(key=s.key, name=s.name, fields=[{**f.__dict__} for f in s.fields]) for s in service.SCHEMAS.values()
+        SchemaRead(
+            key=s.key,
+            name=s.name,
+            fields=[{**f.__dict__} for f in s.fields],
+            export_columns=[asdict(c) for c in columns_for(s)],
+        )
+        for s in service.SCHEMAS.values()
     ]
 
 
@@ -193,20 +200,41 @@ def list_extractions(
     return [_read(e) for e in _workspace_extractions(db, access.workspace.id, status_filter, schema_key)]
 
 
+EXPORT_TYPES = {"xlsx": XLSX, "csv": "text/csv; charset=utf-8", "json": "application/json"}
+
+
 @router.get("/workspaces/{workspace_id}/extractions/export")
 def export_extractions(
-    access: WorkspaceDep, user: CurrentUser, db: DbSession, ip: ClientIP, schema_key: str = "invoice"
+    access: WorkspaceDep,
+    user: CurrentUser,
+    db: DbSession,
+    ip: ClientIP,
+    schema_key: str = "invoice",
+    export_format: Annotated[Literal["xlsx", "csv", "json"], Query(alias="format")] = "xlsx",
+    template_id: uuid.UUID | None = None,
 ):
-    """Approved records only, as an Excel file."""
+    """Approved records only, as Excel, CSV or JSON; in the standard layout or one of the organization's saved
+    templates (its columns, order and headings)."""
     schema = service.get_schema(schema_key)
     if schema is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown document type '{schema_key}'")
+    template = None
+    if template_id is not None:
+        template = export_template_service.get_template(db, access.workspace.organization_id, template_id)
+        if template is None or template.schema_key != schema_key:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Export template not found")
+    chosen = [(c["key"], c["header"]) for c in template.columns] if template else None
     rows = _workspace_extractions(db, access.workspace.id, ExtractionStatus.APPROVED, schema_key)
-    data = to_xlsx(
-        schema,
-        [(e.document.filename, e.values, e.reviewed_at.date() if e.reviewed_at else None) for e in reversed(rows)],
-        [e.line_items or [] for e in reversed(rows)],
-    )
+    records = [(e.document.filename, e.values, e.reviewed_at.date() if e.reviewed_at else None) for e in reversed(rows)]
+    items = [e.line_items or [] for e in reversed(rows)]
+    if export_format == "json":
+        data = to_json(schema, records, items, chosen)
+    elif export_format == "csv":
+        data = to_csv(*table(schema, records, items, chosen or default_columns(schema)))
+    elif chosen:
+        data = templated_xlsx(schema, records, items, chosen)
+    else:
+        data = to_xlsx(schema, records, items)
     audit_service.record(
         db,
         "extraction.export",
@@ -217,11 +245,13 @@ def export_extractions(
         ip=ip,
         schema_key=schema_key,
         rows=len(rows),
+        format=export_format,
+        template=template.name if template else None,
     )
-    name = f"{schema_key}-{datetime.now(UTC):%Y%m%d}.xlsx"
+    name = f"{schema_key}-{datetime.now(UTC):%Y%m%d}.{export_format}"
     return Response(
         data,
-        media_type=XLSX,
+        media_type=EXPORT_TYPES[export_format],
         headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"},
     )
 

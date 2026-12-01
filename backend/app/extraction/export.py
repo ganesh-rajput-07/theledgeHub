@@ -1,4 +1,10 @@
+"""Approved records out as Excel, CSV or JSON: the standard layout, or a saved template (the customer's own
+columns, order and headings). A template with any line-item column gives one row per invoice line."""
+
+import csv
 import io
+import json
+from dataclasses import dataclass
 from datetime import date
 
 from openpyxl import Workbook
@@ -6,6 +12,150 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 from app.extraction.schema import DocumentSchema
+
+ITEM_PREFIX = "item."
+
+
+@dataclass(frozen=True)
+class Column:
+    key: str
+    label: str
+    type: str  # text, amount, date, number, percent, gstin
+    level: str = "document"  # or "item": one row per line item
+
+
+ITEM_COLUMN_SPECS = (
+    Column("item.description", "Item description", "text", "item"),
+    Column("item.hsn", "HSN/SAC", "text", "item"),
+    Column("item.qty", "Qty", "number", "item"),
+    Column("item.rate", "Rate", "amount", "item"),
+    Column("item.discount", "Discount", "amount", "item"),
+    Column("item.discount_pct", "Discount %", "percent", "item"),
+    Column("item.gst_rate", "GST %", "percent", "item"),
+    Column("item.amount", "Item amount", "amount", "item"),
+)
+
+
+def columns_for(schema: DocumentSchema) -> list[Column]:
+    """Every column a template may use for this document type."""
+    return [
+        *(Column(f.key, f.label, f.type) for f in schema.fields),
+        Column("source_file", "Source file", "text"),
+        Column("approved_on", "Approved on", "date"),
+        *ITEM_COLUMN_SPECS,
+    ]
+
+
+def default_columns(schema: DocumentSchema) -> list[tuple[str, str]]:
+    return [(c.key, c.label) for c in columns_for(schema) if c.level == "document"]
+
+
+def _cell(column: Column, value):
+    """The typed value: real numbers and dates, so spreadsheets can sum and sort them."""
+    if value is None or value == "":
+        return None
+    if column.type == "date" and isinstance(value, str):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return value
+    if column.type in ("amount", "number", "percent") and isinstance(value, str):
+        try:
+            return float(value.replace(",", ""))
+        except ValueError:
+            return value
+    return value
+
+
+def table(
+    schema: DocumentSchema, rows: list[tuple], items: list[list[dict]], chosen: list[tuple[str, str]]
+) -> tuple[list[Column], list[list]]:
+    """(columns, records) for the chosen (key, heading) pairs. `rows` are (source filename, values, approval date)."""
+    catalog = {c.key: c for c in columns_for(schema)}
+    columns = [Column(key, heading, catalog[key].type, catalog[key].level) for key, heading in chosen]
+    per_line = any(c.level == "item" for c in columns)
+    records = []
+    for (filename, values, approved), lines in zip(rows, items, strict=True):
+        document = {**values, "source_file": filename, "approved_on": approved}
+        for line in (lines or [{}]) if per_line else [{}]:
+            records.append(
+                [
+                    _cell(c, line.get(c.key.removeprefix(ITEM_PREFIX)) if c.level == "item" else document.get(c.key))
+                    for c in columns
+                ]
+            )
+    return columns, records
+
+
+def _csv_safe(value):
+    """A text cell starting with = + - @ (or a tab / carriage return) would run as a formula when the CSV is
+    opened in Excel; values come from uploaded documents, so such text is prefixed with an apostrophe."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    if isinstance(value, float):
+        return f"{value:.6f}".rstrip("0").rstrip(".")  # plain digits: no exponent, no thousands separators
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
+
+
+def to_csv(columns: list[Column], records: list[list]) -> bytes:
+    """UTF-8 with a byte-order mark, so Excel shows ₹ and Indian-language names correctly."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow([_csv_safe(c.label) for c in columns])
+    writer.writerows([[_csv_safe(v) for v in record] for record in records])
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def _json_value(value):
+    return value.isoformat() if isinstance(value, date) else value
+
+
+def to_json(
+    schema: DocumentSchema, rows: list[tuple], items: list[list[dict]], chosen: list[tuple[str, str]] | None
+) -> bytes:
+    """Standard layout: one object per document, keyed by field, with its line items nested. With a template:
+    one object per row, keyed by the template's headings."""
+    if chosen is None:
+        out = [
+            {
+                **{f.key: _json_value(_cell(Column(f.key, f.label, f.type), values.get(f.key))) for f in schema.fields},
+                "source_file": filename,
+                "approved_on": _json_value(approved),
+                "line_items": lines,
+            }
+            for (filename, values, approved), lines in zip(rows, items, strict=True)
+        ]
+    else:
+        columns, records = table(schema, rows, items, chosen)
+        out = [{c.label: _json_value(v) for c, v in zip(columns, record, strict=True)} for record in records]
+    return json.dumps(out, ensure_ascii=False, indent=2).encode()
+
+
+def templated_xlsx(schema: DocumentSchema, rows: list[tuple], items: list[list[dict]], chosen) -> bytes:
+    columns, records = table(schema, rows, items, chosen)
+    book = Workbook()
+    sheet = book.active
+    sheet.title = schema.name[:31]
+    sheet.append([c.label for c in columns])
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    for record in records:
+        sheet.append(record)
+        _plain(sheet)
+    for index, column in enumerate(columns, 1):
+        letter = get_column_letter(index)
+        for cell in sheet[letter][1:]:
+            if column.type == "amount":
+                cell.number_format = "#,##0.00"
+            elif column.type == "date":
+                cell.number_format = "dd-mmm-yyyy"
+        sheet.column_dimensions[letter].width = min(max(len(column.label) + 2, 14), 40)
+    sheet.freeze_panes = "A2"
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
 
 
 def _plain(sheet) -> None:
