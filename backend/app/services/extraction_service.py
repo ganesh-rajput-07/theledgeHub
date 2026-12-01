@@ -27,6 +27,7 @@ from app.models import (
     VendorTemplate,
     Workspace,
 )
+from app.services import invoice_service
 
 log = logging.getLogger("knowledgehub.extraction")
 STALE_AFTER = timedelta(minutes=10)  # a run "processing" longer than this lost its process and may be restarted
@@ -48,6 +49,14 @@ def organization_id(db: Session, document: Document) -> uuid.UUID:
     return db.get(Workspace, document.workspace_id).organization_id
 
 
+def _sync_invoice(db: Session, extraction: Extraction) -> None:
+    """Rewrite the typed invoice row (exact NUMERIC money) from the extraction; call before every commit that
+    changes an extraction's values or status."""
+    document = db.get(Document, extraction.document_id)
+    workspace = db.get(Workspace, document.workspace_id)
+    invoice_service.sync(db, extraction, workspace.id, workspace.organization_id)
+
+
 def start(db: Session, document: Document, schema_key: str) -> Extraction:
     """Create or reset the document's extraction and mark it processing."""
     extraction = db.scalar(select(Extraction).where(Extraction.document_id == document.id))
@@ -61,6 +70,7 @@ def start(db: Session, document: Document, schema_key: str) -> Extraction:
     extraction.values, extraction.issues = {}, []
     extraction.duplicate_key = extraction.model = extraction.error_message = None
     extraction.reviewed_by = extraction.reviewed_at = None
+    _sync_invoice(db, extraction)
     db.commit()
     return extraction
 
@@ -206,6 +216,7 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
             return
         extraction.status, extraction.error_message = ExtractionStatus.FAILED, "Extraction crashed unexpectedly"
     _record_run(db, extraction, schema, org_id)
+    _sync_invoice(db, extraction)
     try:
         db.commit()
     except (StaleDataError, IntegrityError):  # the document was deleted while this ran
@@ -300,6 +311,7 @@ def update_values(
     extraction.status = ExtractionStatus.NEEDS_REVIEW
     extraction.reviewed_by = extraction.reviewed_at = None
     refresh_issues(db, extraction, schema, organization_id(db, document))
+    _sync_invoice(db, extraction)
     db.commit()
 
 
@@ -312,6 +324,7 @@ def approve(db: Session, extraction: Extraction, user: User) -> None:
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
     learn_vendor(db, extraction)
     record_event(db, extraction, "approved", user)
+    _sync_invoice(db, extraction)
     db.commit()
 
 
@@ -323,6 +336,7 @@ def reject(db: Session, extraction: Extraction, user: User, reason: str) -> None
     extraction.status = ExtractionStatus.REJECTED
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
     record_event(db, extraction, "rejected", user, note=reason.strip()[:500])
+    _sync_invoice(db, extraction)
     db.commit()
 
 
