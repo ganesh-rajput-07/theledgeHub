@@ -2,6 +2,7 @@
 
 import {
   BookOpenText,
+  Building2,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -124,6 +125,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </NavLink>
                 <NavLink href={`/w/${wsId}/review`} icon={<ClipboardCheck className="size-4" />}>
                   Review
+                </NavLink>
+                <NavLink href={`/w/${wsId}/vendors`} icon={<Building2 className="size-4" />}>
+                  Vendors
                 </NavLink>
                 <NavLink href={`/w/${wsId}/rules`} icon={<ListChecks className="size-4" />}>
                   Rules
