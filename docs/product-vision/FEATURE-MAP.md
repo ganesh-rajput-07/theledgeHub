@@ -27,7 +27,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Layout extraction (key-value, tables, regions) | ✅ | `extraction/india/layout.py`, items table reader |
 | Document classification (invoice / receipt / PO / unknown) | ☐ | Only the invoice schema exists; the user starts extraction |
 | Schema-based extraction | ✅ | `DocumentSchema` (fields as data) |
-| Versioned schemas | ☐ | One code-defined invoice schema, no version stored |
+| Versioned schemas | ◐ | Schema version stored with every extraction run; schemas still defined in code |
 | LLM extraction | ◐ | Optional BYOK, fills fields the rules miss |
 | Field confidence | ✅ | Stored per field; unsure fields (< 0.8) outlined “Please check” on the review screen |
 | Evidence / source references (page, box, snippet) | ✅ | Per field: page, box, printed text and source (page / e-invoice QR / vendor memory / AI / reviewer); click to open the page |
@@ -44,8 +44,8 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Export: CSV, JSON, column order, saved templates | ☐ | |
 | Audit: upload, edit, approve, export | ✅ | Settings → Activity |
 | Approve | ✅ | Explicit status transition, blocked by errors |
-| Reject | ☐ | |
-| Exception queue (failed / suspicious / incomplete) | ◐ | Review list filters by status; no separate queue |
+| Reject | ✅ | With a reason; never exported; editing reopens it |
+| Exception queue (failed / suspicious / incomplete) | ✅ | Review filters: All · Needs review · Exceptions (failed, rejected, blocked by an error) · Approved · Rejected |
 | Document library: search | ✅ | Hybrid semantic + keyword search |
 | Document library: tags, folders, filters, bulk actions | ◐ | Merge/split/rotate tools; no tags or folders |
 | Tenant isolation | ✅ | Tested on every route |
@@ -58,10 +58,10 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `document_pages` | ◐ | Page count only; layout snapshot on the extraction |
 | `document_types`, `extraction_schemas` (versioned) | ☐ | Schemas are code |
 | `classification_runs` | ☐ | |
-| `extraction_runs` (engine, model, raw output) | ◐ | One `extractions` row per document, overwritten on re-run |
+| `extraction_runs` (engine, model, raw output) | ✅ | Every run kept as it came out (engine, model, schema version, values, items, evidence, issues) |
 | `extracted_fields` / `invoice_field_values` (raw, normalised, confidence, evidence) | ◐ | `extractions.evidence` JSONB per field (confidence, source, page, box, snippet) |
 | `field_evidence` | ◐ | In `extractions.evidence` |
-| `review_events` / `approval_events` | ◐ | Audit log holds corrections and approvals |
+| `review_events` / `approval_events` | ✅ | `extraction_events`: extracted, corrected (old → new), approved, rejected (reason); History panel on the review screen |
 | `validation_results` | ◐ | Issues stored as JSON on the extraction |
 | `vendors`, `vendor_aliases` | ◐ | `vendor_templates` (memory) per vendor GSTIN |
 | `invoices` (typed, NUMERIC money) | ☐ | |
