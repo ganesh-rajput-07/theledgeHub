@@ -17,7 +17,42 @@ import {
   useProviders,
   useWorkspace,
 } from "@/lib/queries";
-import type { Extraction, ExtractionSchema, LineItem } from "@/types/api";
+import type { Extraction, ExtractionSchema, FieldEvidence, LineItem } from "@/types/api";
+
+/** Below this the reader is unsure: the field is outlined so the reviewer checks it first. */
+const UNSURE = 0.8;
+
+const SOURCE_LABEL: Record<FieldEvidence["source"], string> = {
+  rules: "Read from the page",
+  qr: "From the signed e-invoice QR code",
+  memory: "From vendor memory",
+  llm: "Suggested by the AI model",
+  manual: "Corrected by a reviewer",
+};
+
+function Evidence({ evidence, onPage }: { evidence?: FieldEvidence; onPage: (page: number) => void }) {
+  if (!evidence) return null;
+  const unsure = evidence.confidence < UNSURE && evidence.source !== "manual";
+  return (
+    <span className={cn("block text-[11px]", unsure ? "text-amber-700" : "text-slate-400")}>
+      {unsure && <b>Please check · </b>}
+      {SOURCE_LABEL[evidence.source]}
+      {evidence.page && evidence.snippet && (
+        <>
+          {": "}
+          <button
+            type="button"
+            onClick={() => onPage(evidence.page!)}
+            className="underline decoration-dotted hover:text-indigo-600"
+            title="Show this page"
+          >
+            page {evidence.page}, “{evidence.snippet}”
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
 
 const statusBadge: Record<Extraction["status"], { color: "gray" | "yellow" | "green" | "red"; label: string }> = {
   processing: { color: "yellow", label: "Reading…" },
@@ -49,6 +84,7 @@ function Editor({
     mutationFn: () => api(`${base}/approve`, { method: "POST" }),
     onSuccess: onChanged,
   });
+  const [page, setPage] = useState<number | null>(null);
   const errors = extraction.issues.filter((i) => i.severity === "error");
   const issuesFor = (key: string) => extraction.issues.filter((i) => i.field === key);
 
@@ -56,7 +92,8 @@ function Editor({
     <div className="grid min-h-0 flex-1 grid-cols-2 gap-4">
       <iframe
         title={extraction.filename}
-        src={fileUrl(extraction.document_id)}
+        key={page ?? 0}
+        src={fileUrl(extraction.document_id, page)}
         className="h-full min-h-[32rem] w-full rounded-lg border border-slate-200 bg-white"
       />
       <div className="space-y-4 overflow-y-auto">
@@ -76,7 +113,14 @@ function Editor({
         <Card className="space-y-3 p-4">
           {schema.fields.map((field) => {
             const problems = issuesFor(field.key);
-            const worst = problems.some((p) => p.severity === "error") ? "error" : problems.length ? "warning" : null;
+            const evidence = extraction.evidence?.[field.key];
+            const unsure =
+              !!evidence && evidence.confidence < UNSURE && evidence.source !== "manual" && draft[field.key] !== "";
+            const worst = problems.some((p) => p.severity === "error")
+              ? "error"
+              : problems.length || unsure
+                ? "warning"
+                : null;
             return (
               <label key={field.key} className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">
@@ -89,6 +133,7 @@ function Editor({
                   onChange={(e) => setDraft({ ...draft, [field.key]: e.target.value })}
                   className={cn(worst === "error" && "ring-red-400", worst === "warning" && "ring-amber-400")}
                 />
+                <Evidence evidence={evidence} onPage={setPage} />
                 {problems.map((p) => (
                   <span key={p.code} className={cn("block text-xs", p.severity === "error" ? "text-red-600" : "text-amber-600")}>
                     {p.message}

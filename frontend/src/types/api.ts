@@ -172,6 +172,14 @@ export interface LineItem {
   amount: number;
 }
 
+export interface FieldEvidence {
+  confidence: number;
+  source: "rules" | "qr" | "memory" | "llm" | "manual";
+  page?: number;
+  box?: [number, number, number, number];
+  snippet?: string;
+}
+
 export interface Extraction {
   id: string;
   document_id: string;
@@ -181,6 +189,7 @@ export interface Extraction {
   values: Record<string, string | number | null>;
   line_items?: LineItem[];
   vendor_memory?: number | null;
+  evidence?: Record<string, FieldEvidence>;
   issues: ExtractionIssue[];
   model: string | null;
   error_message: string | null;
