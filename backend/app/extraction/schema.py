@@ -39,6 +39,8 @@ class DocumentSchema:
     key: str
     name: str
     fields: tuple[Field, ...]
+    # Bumped whenever fields or reading logic change, and stored with every extraction run.
+    version: str = "1"
     # Values that identify "the same document": equal key means probable duplicate.
     duplicate_key_fields: tuple[str, ...] = field(default=())
     # Rule-based reader: Source -> Reading (values plus a confidence per field). Runs with or without an LLM.
@@ -155,6 +157,7 @@ INVOICE = DocumentSchema(
         Field("total", "Total", "amount", hint="the grand total payable after round-off"),
         Field("irn", "IRN (e-invoice)", required=False, hint="the 64-character e-invoice IRN, if printed"),
     ),
+    version="2026.12.1",
     duplicate_key_fields=("vendor_gstin", "invoice_number"),
     reader=_read_invoice,
 )

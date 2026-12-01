@@ -12,6 +12,7 @@ class ExtractionStatus:
     PROCESSING = "processing"
     NEEDS_REVIEW = "needs_review"
     APPROVED = "approved"
+    REJECTED = "rejected"  # not a usable record (wrong document, illegible, not ours); never exported
     FAILED = "failed"
 
 
@@ -91,3 +92,50 @@ class VendorTemplate(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ExtractionRun(Base):
+    """One extraction attempt, kept as it was: re-running never overwrites an earlier result. Append-only."""
+
+    __tablename__ = "extraction_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    extraction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("extractions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    engine: Mapped[str] = mapped_column(String(60), nullable=False)  # e.g. "rules", "rules+memory", "rules+llm"
+    model: Mapped[str | None] = mapped_column(Text)
+    schema_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)  # needs_review | failed
+    values: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    line_items: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    issues: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ExtractionEvent(Base):
+    """A reviewer action on an extraction (corrected, approved, rejected, re-extracted), with the exact changes.
+    Append-only, so the original reading, every correction and every decision stay visible."""
+
+    __tablename__ = "extraction_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    extraction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("extractions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(30), nullable=False)  # extracted | corrected | approved | rejected
+    changes: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)  # {field: {"from": .., "to": ..}}
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    user = relationship("User")
