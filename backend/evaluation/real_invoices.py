@@ -14,6 +14,7 @@ month-first dates), which the scoring tolerates: broken key GSTINs are repaired,
 Dataset D's "Gross Amount" is the grand total and its "Tax Amount" one tax type (CGST), so CGST + SGST counts.
 
 Measured 30 Nov 2026: 78% of 342 answer-key fields (57% before the real-invoice fixes).
+With --memory (1 Dec 2026): repeat-vendor invoices 86% -> 89% (invoice number 62% -> 69%, total 64% -> 82%).
 """
 
 import argparse
@@ -168,7 +169,11 @@ def source_for(row: dict) -> Source | None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--show", action="store_true")
+    parser.add_argument("--memory", action="store_true", help="replay in order with vendor memory (see memory())")
     args = parser.parse_args()
+    if args.memory:
+        memory_replay(args.show)
+        return
     score = {field: [0, 0] for field in FIELDS}
     for row in download():
         source = source_for(row)
@@ -190,6 +195,66 @@ def main() -> None:
         print(f"{field:16} {ok:3}/{n:<3} {ok / n if n else 0:6.0%}")
     ok, n = sum(o for o, _ in score.values()), sum(m for _, m in score.values())
     print(f"{'ALL':16} {ok:3}/{n:<3} {ok / n:6.0%}")
+
+
+def memory_replay(show: bool) -> None:
+    """Replay the invoices in order like a firm would: read each one (with the memory learned so far), then
+    'approve' it with the answer key, which teaches vendor memory. Scores repeat-vendor invoices with and without
+    memory. Only answer-key values that are actually printed on the page can be learned."""
+    from app.extraction.india import memory as vendor_memory
+
+    templates: dict[str, dict] = {}
+    totals = {"rules": [0, 0], "memory": [0, 0]}
+    per_field = {field: [0, 0, 0] for field in FIELDS}  # rules ok, memory ok, compared
+    for row in download():
+        source = source_for(row)
+        if source is None:
+            continue
+        truth = answers(row["answer"])
+        known = [templates[g] for g in vendor_memory.gstins_in(source.layout) if g in templates]
+        rules_values, _ = extract(INVOICE, source)
+        if known:
+            memory_values, _ = extract(INVOICE, source, template=max(known, key=lambda t: t.get("samples", 1)))
+            for field in FIELDS:
+                plain, remembered = (
+                    same(field, rules_values.get(field), truth.get(field)),
+                    same(field, memory_values.get(field), truth.get(field)),
+                )
+                if plain is None:
+                    continue
+                totals["rules"][0] += plain
+                totals["memory"][0] += remembered
+                totals["rules"][1] += 1
+                totals["memory"][1] += 1
+                per_field[field][0] += plain
+                per_field[field][1] += remembered
+                per_field[field][2] += 1
+                if show and not remembered:
+                    print(
+                        f"{row['name']:8} {field:15} got {str(memory_values.get(field))[:38]!r:42} "
+                        f"want {str(truth.get(field))[:38]!r}"
+                    )
+        # approve with the correct values: GSTINs repaired, dates as ISO, amounts as numbers
+        confirmed = dict(rules_values)
+        for field, value in truth.items():
+            if value in (None, "") or str(value).strip().lower() in ("nan", "na", "n/a"):
+                continue
+            if field.endswith("gstin"):
+                value = repair_gstin(str(value)) or rules_values.get(field)
+            elif field == "invoice_date":
+                value = parse_date(value) or rules_values.get(field)
+            elif field in ("subtotal", "tax_total", "total"):
+                value = parse_amount(value)
+            confirmed[field] = value
+        gstin = confirmed.get("vendor_gstin")
+        if gstin:
+            templates[gstin] = vendor_memory.merge(templates.get(gstin), vendor_memory.learn(source.layout, confirmed))
+    n = totals["rules"][1]
+    print(f"\nRepeat-vendor invoices: {n} answer-key fields")
+    for field, (plain, remembered, count) in per_field.items():
+        if count:
+            print(f"{field:16} rules {plain / count:5.0%}   with memory {remembered / count:5.0%}   ({count})")
+    print(f"{'ALL':16} rules {totals['rules'][0] / n:5.0%}   with memory {totals['memory'][0] / n:5.0%}")
 
 
 if __name__ == "__main__":
