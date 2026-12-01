@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -30,6 +30,10 @@ class Extraction(Base):
     issues: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
     # Line items read from the invoice: [{description, hsn, qty, rate, gst_rate, amount}]
     line_items: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
+    # Compact copy of the page layout (cells with positions), so approving can teach vendor memory without re-OCR.
+    layout: Mapped[dict | None] = mapped_column(JSONB)
+    # Set when a learned vendor template was used: how many approved invoices it was learned from.
+    vendor_memory: Mapped[int | None] = mapped_column(Integer)
     # Normalized identity of the document (e.g. vendor GSTIN + invoice number), for duplicate detection.
     duplicate_key: Mapped[str | None] = mapped_column(Text, index=True)
     model: Mapped[str | None] = mapped_column(Text)
@@ -63,6 +67,25 @@ class ExtractionRuleSet(Base):
     schema_key: Mapped[str] = mapped_column(String(60), nullable=False)
     config: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}", nullable=False)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class VendorTemplate(Base):
+    """Where a vendor prints each field, learned from this organization's approved invoices (vendor memory).
+    One per organization, document type and vendor GSTIN; never shared between organizations."""
+
+    __tablename__ = "vendor_templates"
+    __table_args__ = (UniqueConstraint("organization_id", "schema_key", "vendor_gstin"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    schema_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    vendor_gstin: Mapped[str] = mapped_column(String(15), nullable=False)
+    template: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
