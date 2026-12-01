@@ -3,6 +3,7 @@ from app.models.chunk import DocumentChunk
 from app.models.conversation import Conversation, Message, MessageCitation
 from app.models.document import Document, DocumentStatus, IngestionJob
 from app.models.extraction import (
+    ExportTemplate,
     Extraction,
     ExtractionEvent,
     ExtractionRuleSet,
@@ -23,6 +24,7 @@ __all__ = [
     "Document",
     "DocumentChunk",
     "DocumentStatus",
+    "ExportTemplate",
     "Extraction",
     "ExtractionEvent",
     "ExtractionRuleSet",

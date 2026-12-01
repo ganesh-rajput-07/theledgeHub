@@ -94,6 +94,27 @@ class VendorTemplate(Base):
     )
 
 
+class ExportTemplate(Base):
+    """A saved export layout (the customer's own sheet: which columns, in what order, under which headings),
+    shared by every workspace of the organization. `columns` is [{"key": ..., "header": ...}, ...]."""
+
+    __tablename__ = "export_templates"
+    __table_args__ = (UniqueConstraint("organization_id", "schema_key", "name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    schema_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    columns: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class ExtractionRun(Base):
     """One extraction attempt, kept as it was: re-running never overwrites an earlier result. Append-only."""
 
