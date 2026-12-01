@@ -41,7 +41,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Duplicate detection: invoice identity | ✅ | Vendor GSTIN + invoice number, per organization |
 | Duplicate detection: file hash, similarity | ◐ | Same file (SHA-256 of the uploaded bytes, photos included) reported at upload and flagged on extraction, per organization; no similarity matching |
 | Export: Excel | ✅ | Approved only, typed cells, line-items sheet, formula-injection safe |
-| Export: CSV, JSON, column order, saved templates | ☐ | |
+| Export: CSV, JSON, column order, saved templates | ✅ | Export page: Excel, CSV (UTF-8, formula-safe) or JSON; saved column templates per organization (columns, order, own headings; a line-item column gives one row per line) |
 | Audit: upload, edit, approve, export | ✅ | Settings → Activity |
 | Approve | ✅ | Explicit status transition, blocked by errors |
 | Reject | ✅ | With a reason; never exported; editing reopens it |
@@ -68,7 +68,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `invoice_line_items` | ◐ | JSONB `line_items` on the extraction |
 | `invoice_taxes` | ◐ | CGST/SGST/IGST fields on the extraction |
 | `duplicate_matches` | ◐ | Duplicate key on the extraction + indexed file checksum on the document |
-| `export_templates`, `export_jobs` | ☐ | Export is synchronous |
+| `export_templates`, `export_jobs` | ◐ | `export_templates` per organization; export is synchronous (no jobs) |
 | `document_tags`, `document_entities` | ☐ | |
 | `workflow_definitions`, `workflow_runs` | ☐ | |
 | `usage_events` | ☐ | |
@@ -82,7 +82,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Multi-stage approval, reviewer assignment | ☐ | |
 | Comments, notes, mentions | ☐ | |
 | Email inbox | ☐ | |
-| Saved export templates | ☐ | |
+| Saved export templates | ✅ | Export page; owners/admins edit, everyone uses |
 | Vendor history | ✅ | Vendors page lists each supplier's invoices with date, status and total |
 | Monthly processing reports, reminders | ☐ | |
 | Questions across documents with page citations | ✅ | Research page |
