@@ -20,6 +20,8 @@ _COLUMNS = {
     "hsn": re.compile(r"^\W*(?:hsn|sac|hsn\s*/\s*sac|hsn\s*code|sac\s*code)\b", re.I),
     "qty": re.compile(r"^\W*(?:qty|quantity|nos|pcs|units?)\b", re.I),
     "rate": re.compile(r"^\W*(?:rate|price|unit\s*price|rate\s*per|mrp|unit\s*rate|rate\s*\(rs)", re.I),
+    # Its own column, so a discount figure is never taken for the rate or the amount beside it.
+    "discount": re.compile(r"^\W*(?:disc(?:ount)?\b|disc\.|less\s*:?\s*disc)", re.I),
     "amount": re.compile(
         r"^\W*(?:amount|amt|value|total|taxable\s*(?:value|amount)|net\s*amount|line\s*total)\b", re.I
     ),
@@ -29,7 +31,7 @@ _COLUMNS = {
         re.I,
     ),
 }
-_ORDER = ("gst_rate", "cgst_rate", "sgst_rate", "hsn", "qty", "rate", "amount", "description")
+_ORDER = ("gst_rate", "cgst_rate", "sgst_rate", "hsn", "qty", "discount", "rate", "amount", "description")
 _STOP = re.compile(
     r"^\W*(?:sub\s*-?\s*total|total|grand|taxable|amount\s+chargeable|add\s*:|less\s*:|cgst|sgst|"
     r"igst|output|round|e\.?\s*&\s*o\.?e|declaration|in\s+words|rupees|inr\b|bank|terms|note)",
@@ -130,6 +132,10 @@ def read_items(rows: list[Row]) -> list[dict]:
                 elif kind in ("gst_rate", "cgst_rate", "sgst_rate"):
                     if match := _PERCENT.search(cell.text) or re.search(r"(\d{1,2}(?:\.\d{1,2})?)", cell.text):
                         item[kind] = float(match.group(1))
+                elif kind == "discount":
+                    if (value := _number(cell.text.replace("%", ""))) is not None:
+                        percent = "%" in cell.text or "%" in columns["discount"].text
+                        item["discount_pct" if percent else "discount"] = value
                 elif (value := _number(cell.text)) is not None:
                     item[kind] = value
             if "description" in item and not item.get("hsn"):
@@ -159,6 +165,7 @@ def _tidy(item: dict) -> dict:
         "rate": item.get("rate"),
         "gst_rate": item.get("gst_rate"),
         "amount": abs(item["amount"]),
+        **{key: item[key] for key in ("discount", "discount_pct") if item.get(key)},
     }
 
 
