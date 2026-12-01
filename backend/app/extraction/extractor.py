@@ -119,18 +119,52 @@ def combine(schema: DocumentSchema, reading, answer: dict | None) -> dict:
 
 
 def extract(
-    schema: DocumentSchema, source, llm: LLMProvider | None = None, model: str = "", hints: dict | None = None
+    schema: DocumentSchema,
+    source,
+    llm: LLMProvider | None = None,
+    model: str = "",
+    hints: dict | None = None,
+    template: dict | None = None,
 ) -> tuple[dict, list]:
-    """(values, line items). `source` is a Source (layout + e-invoice QR) or plain text."""
+    """(values, line items). `source` is a Source (layout + e-invoice QR) or plain text. `template` is this vendor's
+    learned memory (from approved invoices); it is applied on top of the rule-based reading."""
     from app.extraction.india.source import Source
 
     if isinstance(source, str):
         source = Source.from_text(source, hints)
     reading = schema.reader(source) if schema.reader else None
+    if reading is not None and template:
+        apply_memory(reading, source, template)
     answer = None
     if llm is not None and (reading is None or needs_help(schema, reading.values, reading.confidence)):
         answer = llm_extract(llm, model, schema, source.text)
     return clean_values(schema, combine(schema, reading, answer)), list(getattr(reading, "items", []) or [])
+
+
+MEMORY_TRUST = 0.97  # a value found where this vendor always prints it, confirmed by earlier approvals
+MEMORY_WEIGHT = 10.5  # amounts from memory: like a well-labelled amount, still checked by subtotal + tax = total
+
+
+def apply_memory(reading, source, template: dict) -> None:
+    from app.extraction.india import memory
+    from app.extraction.india.reader import Candidate, reconcile
+
+    remembered = memory.apply(template, source.layout)
+    qr = source.qr or {}
+    for field, value in remembered.items():
+        if field in memory.AMOUNTS or field in qr:  # the signed QR stays exact; amounts are reconciled below
+            continue
+        reading.values[field] = memory.coerce(field, value)
+        reading.confidence[field] = MEMORY_TRUST
+    amounts = {f: v for f, v in remembered.items() if f in memory.AMOUNTS and v is not None}
+    if amounts:
+        pool = {key: list(cands) for key, cands in reading.amounts.items()}
+        for field, value in amounts.items():
+            pool.setdefault(field, []).append(Candidate(float(value), MEMORY_WEIGHT, -1, "memory"))
+        values, confidence = reconcile(pool)
+        for field, value in values.items():
+            reading.values[field] = value
+            reading.confidence[field] = max(confidence[field], MEMORY_TRUST if field in amounts else 0)
 
 
 def extract_values(

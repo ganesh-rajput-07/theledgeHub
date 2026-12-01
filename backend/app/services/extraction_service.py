@@ -22,6 +22,7 @@ from app.models import (
     ExtractionStatus,
     ProviderCredential,
     User,
+    VendorTemplate,
     Workspace,
 )
 
@@ -169,11 +170,19 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
         if credential is not None and credential.organization_id == org_id and model:
             llm = build_provider_for_credential(credential)
         try:
-            extraction.values, extraction.line_items = extract_fields(schema, source, llm, model or "")
+            template, samples = _vendor_template(db, org_id, schema, source)
+            extraction.values, extraction.line_items = extract_fields(
+                schema, source, llm, model or "", template=template
+            )
+            extraction.vendor_memory = samples
             extraction.model = model if llm else None
         except LLMError as exc:
             note = f"The model could not be used ({exc}); only the rule-based reader ran"
-            extraction.values, extraction.line_items = extract_fields(schema, source)
+            extraction.values, extraction.line_items = extract_fields(schema, source, template=template)
+        if schema.key == "invoice":
+            from app.extraction.india.memory import snapshot
+
+            extraction.layout = snapshot(source.layout)
         refresh_issues(db, extraction, schema, org_id)
         extraction.status, extraction.error_message = ExtractionStatus.NEEDS_REVIEW, note
     except (ExtractionError, OSError) as exc:
@@ -209,7 +218,65 @@ def approve(db: Session, extraction: Extraction, user: User) -> None:
         raise ExtractionStateError(f"Fix {len(errors)} problem(s) before approving: {errors[0]['message']}")
     extraction.status = ExtractionStatus.APPROVED
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
+    learn_vendor(db, extraction)
     db.commit()
+
+
+def _vendor_template(db: Session, org_id: uuid.UUID, schema: DocumentSchema, source) -> tuple[dict | None, int | None]:
+    """This organization's learned template for the vendor of this document, found by any GSTIN printed on it
+    (the client's own GSTIN, which appears on every bill, is skipped)."""
+    if schema.key != "invoice":
+        return None, None
+    from app.extraction.india.memory import gstins_in
+
+    gstins = gstins_in(source.layout) | (
+        {source.qr["vendor_gstin"]} if (source.qr or {}).get("vendor_gstin") else set()
+    )
+    gstins.discard(str(source.hints.get("client_gstin") or ""))
+    if not gstins:
+        return None, None
+    rows = db.scalars(
+        select(VendorTemplate).where(
+            VendorTemplate.organization_id == org_id,
+            VendorTemplate.schema_key == schema.key,
+            VendorTemplate.vendor_gstin.in_(gstins),
+        )
+    ).all()
+    if not rows:
+        return None, None
+    best = max(rows, key=lambda row: int(row.template.get("samples", 1)))
+    return best.template, int(best.template.get("samples", 1))
+
+
+def learn_vendor(db: Session, extraction: Extraction) -> None:
+    """Approval teaches vendor memory: where this vendor prints each confirmed value."""
+    from app.extraction.india.memory import learn, merge, restore
+    from app.extraction.values import gstin_is_valid
+
+    gstin = str(extraction.values.get("vendor_gstin") or "").upper()
+    if extraction.schema_key != "invoice" or not extraction.layout or not gstin_is_valid(gstin):
+        return
+    document = db.get(Document, extraction.document_id)
+    org_id = organization_id(db, document)
+    row = db.scalar(
+        select(VendorTemplate).where(
+            VendorTemplate.organization_id == org_id,
+            VendorTemplate.schema_key == extraction.schema_key,
+            VendorTemplate.vendor_gstin == gstin,
+        )
+    )
+    learned = learn(restore(extraction.layout), extraction.values)
+    if row is None:
+        db.add(
+            VendorTemplate(
+                organization_id=org_id,
+                schema_key=extraction.schema_key,
+                vendor_gstin=gstin,
+                template=merge(None, learned),
+            )
+        )
+    else:
+        row.template = merge(row.template, learned)
 
 
 def _require_reviewable(extraction: Extraction) -> None:
