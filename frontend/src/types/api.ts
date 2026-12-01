@@ -180,6 +180,7 @@ export interface Extraction {
   status: "processing" | "needs_review" | "approved" | "failed";
   values: Record<string, string | number | null>;
   line_items?: LineItem[];
+  vendor_memory?: number | null;
   issues: ExtractionIssue[];
   model: string | null;
   error_message: string | null;

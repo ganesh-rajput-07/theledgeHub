@@ -60,6 +60,13 @@ function Editor({
         className="h-full min-h-[32rem] w-full rounded-lg border border-slate-200 bg-white"
       />
       <div className="space-y-4 overflow-y-auto">
+        {!!extraction.vendor_memory && (
+          <p className="flex items-start gap-2 rounded-md bg-indigo-50 p-3 text-sm text-indigo-800">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            Read with vendor memory: learned from {extraction.vendor_memory} approved invoice
+            {extraction.vendor_memory === 1 ? "" : "s"} of this vendor. Approving this one teaches it more.
+          </p>
+        )}
         {extraction.error_message && (
           <p className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
