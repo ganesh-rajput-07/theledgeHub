@@ -11,6 +11,7 @@ from app.models.extraction import (
     ExtractionStatus,
     VendorTemplate,
 )
+from app.models.invoice import Invoice, InvoiceLineItem
 from app.models.organization import MANAGER_ROLES, Membership, Organization, Role, Workspace
 from app.models.provider import ProviderCredential
 from app.models.rate_limit import RateLimitEvent
@@ -31,6 +32,8 @@ __all__ = [
     "ExtractionRun",
     "ExtractionStatus",
     "IngestionJob",
+    "Invoice",
+    "InvoiceLineItem",
     "Membership",
     "Message",
     "MessageCitation",
