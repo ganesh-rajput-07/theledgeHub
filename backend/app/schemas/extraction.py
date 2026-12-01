@@ -44,6 +44,37 @@ class ExtractionUpdate(BaseModel):
     values: dict[str, Any]
 
 
+class RejectRequest(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class RunRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    engine: str
+    model: str | None
+    schema_version: str
+    status: str
+    values: dict[str, Any]
+    issues: list[IssueRead]
+    note: str | None
+    created_at: datetime
+
+
+class EventRead(BaseModel):
+    action: str
+    user_email: str | None
+    changes: dict[str, Any]
+    note: str | None
+    created_at: datetime
+
+
+class HistoryRead(BaseModel):
+    runs: list[RunRead]
+    events: list[EventRead]
+
+
 class ExtractionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

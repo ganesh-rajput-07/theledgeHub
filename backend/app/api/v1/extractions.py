@@ -10,10 +10,13 @@ from app.extraction.export import to_xlsx
 from app.extraction.rules import CATALOG, OPERATORS_BY_TYPE, RuleConfig, RuleConfigError
 from app.models import Document, Extraction, ExtractionStatus, ProviderCredential
 from app.schemas.extraction import (
+    EventRead,
     ExtractionRead,
     ExtractionRequest,
     ExtractionUpdate,
+    HistoryRead,
     PredefinedRuleRead,
+    RejectRequest,
     RuleEditorRead,
     RuleFieldRead,
     RuleParamRead,
@@ -78,7 +81,7 @@ def correct_extraction(document: DocumentDep, update: ExtractionUpdate, user: Cu
     extraction = _existing(db, document)
     before = dict(extraction.values)
     try:
-        service.update_values(db, extraction, document, update.values)
+        service.update_values(db, extraction, document, update.values, user)
     except service.ExtractionStateError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     # Who changed which figure is the part of the trail accountants and auditors care most about.
@@ -122,6 +125,47 @@ def approve_extraction(document: DocumentDep, user: CurrentUser, db: DbSession, 
     return _read(extraction)
 
 
+@router.post("/documents/{document_id}/extraction/reject", response_model=ExtractionRead)
+def reject_extraction(document: DocumentDep, body: RejectRequest, user: CurrentUser, db: DbSession, ip: ClientIP):
+    """Not a usable record (wrong document, illegible, another client's): kept with its history, never exported."""
+    extraction = _existing(db, document)
+    try:
+        service.reject(db, extraction, user, body.reason)
+    except service.ExtractionStateError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    audit_service.record(
+        db,
+        "extraction.reject",
+        user=user,
+        organization_id=service.organization_id(db, document),
+        target_type="document",
+        target_id=document.id,
+        ip=ip,
+        filename=document.filename,
+        reason=body.reason.strip()[:200],
+    )
+    return _read(extraction)
+
+
+@router.get("/documents/{document_id}/extraction/history", response_model=HistoryRead)
+def extraction_history(document: DocumentDep, db: DbSession):
+    """Every extraction run as it came out, and every correction, approval and rejection, newest first."""
+    runs, events = service.history(db, _existing(db, document))
+    return HistoryRead(
+        runs=runs,
+        events=[
+            EventRead(
+                action=e.action,
+                user_email=e.user.email if e.user else None,
+                changes=e.changes,
+                note=e.note,
+                created_at=e.created_at,
+            )
+            for e in events
+        ],
+    )
+
+
 def _workspace_extractions(db: DbSession, workspace_id: uuid.UUID, status_filter: str | None, schema_key: str | None):
     query = (
         select(Extraction)
@@ -129,11 +173,14 @@ def _workspace_extractions(db: DbSession, workspace_id: uuid.UUID, status_filter
         .where(Document.workspace_id == workspace_id)
         .order_by(Extraction.updated_at.desc())
     )
-    if status_filter:
+    if status_filter and status_filter != "exceptions":
         query = query.where(Extraction.status == status_filter)
     if schema_key:
         query = query.where(Extraction.schema_key == schema_key)
-    return db.scalars(query).all()
+    rows = db.scalars(query).all()
+    if status_filter == "exceptions":  # failed, rejected, or blocked by an error: the queue to work through first
+        rows = [e for e in rows if service.is_exception(e)]
+    return rows
 
 
 @router.get("/workspaces/{workspace_id}/extractions", response_model=list[ExtractionRead])

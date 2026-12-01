@@ -18,7 +18,9 @@ from app.llm.factory import build_provider_for_credential
 from app.models import (
     Document,
     Extraction,
+    ExtractionEvent,
     ExtractionRuleSet,
+    ExtractionRun,
     ExtractionStatus,
     ProviderCredential,
     User,
@@ -193,14 +195,86 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
         if extraction is None:
             return
         extraction.status, extraction.error_message = ExtractionStatus.FAILED, "Extraction crashed unexpectedly"
+    _record_run(db, extraction, schema, org_id)
     try:
         db.commit()
     except (StaleDataError, IntegrityError):  # the document was deleted while this ran
         db.rollback()
 
 
-def update_values(db: Session, extraction: Extraction, document: Document, patch: dict) -> None:
-    """Reviewer corrections. An approved extraction goes back to review once edited."""
+def _record_run(db: Session, extraction: Extraction, schema: DocumentSchema, org_id: uuid.UUID) -> None:
+    """Keep this attempt exactly as it came out; later runs and corrections never change it."""
+    engine = "rules"
+    if extraction.vendor_memory:
+        engine += "+memory"
+    if extraction.model:
+        engine += "+llm"
+    db.add(
+        ExtractionRun(
+            extraction_id=extraction.id,
+            organization_id=org_id,
+            engine=engine,
+            model=extraction.model,
+            schema_key=schema.key,
+            schema_version=schema.version,
+            status=extraction.status,
+            values=dict(extraction.values or {}),
+            line_items=list(extraction.line_items or []),
+            evidence=dict(extraction.evidence or {}),
+            issues=list(extraction.issues or []),
+            note=extraction.error_message,
+        )
+    )
+    db.add(
+        ExtractionEvent(
+            extraction_id=extraction.id,
+            organization_id=org_id,
+            action="extracted",
+            note=f"{engine} ({schema.key} v{schema.version})",
+        )
+    )
+
+
+def record_event(
+    db: Session,
+    extraction: Extraction,
+    action: str,
+    user: User | None,
+    *,
+    changes: dict | None = None,
+    note: str | None = None,
+) -> None:
+    document = db.get(Document, extraction.document_id)
+    db.add(
+        ExtractionEvent(
+            extraction_id=extraction.id,
+            organization_id=organization_id(db, document),
+            user_id=user.id if user else None,
+            action=action,
+            changes=changes or {},
+            note=note,
+        )
+    )
+
+
+def history(db: Session, extraction: Extraction) -> tuple[list[ExtractionRun], list[ExtractionEvent]]:
+    runs = db.scalars(
+        select(ExtractionRun)
+        .where(ExtractionRun.extraction_id == extraction.id)
+        .order_by(ExtractionRun.created_at.desc())
+    ).all()
+    events = db.scalars(
+        select(ExtractionEvent)
+        .where(ExtractionEvent.extraction_id == extraction.id)
+        .order_by(ExtractionEvent.created_at.desc(), ExtractionEvent.id)
+    ).all()
+    return list(runs), list(events)
+
+
+def update_values(
+    db: Session, extraction: Extraction, document: Document, patch: dict, user: User | None = None
+) -> None:
+    """Reviewer corrections. An approved or rejected extraction goes back to review once edited."""
     _require_reviewable(extraction)
     schema = get_schema(extraction.schema_key)
     before = dict(extraction.values)
@@ -210,6 +284,9 @@ def update_values(db: Session, extraction: Extraction, document: Document, patch
         if value != before.get(key):  # a reviewer's value is certain; the page location no longer applies
             evidence[key] = {"confidence": 1.0, "source": "manual"}
     extraction.evidence = evidence
+    changes = {k: {"from": before.get(k), "to": v} for k, v in extraction.values.items() if v != before.get(k)}
+    if changes:
+        record_event(db, extraction, "corrected", user, changes=changes)
     extraction.status = ExtractionStatus.NEEDS_REVIEW
     extraction.reviewed_by = extraction.reviewed_at = None
     refresh_issues(db, extraction, schema, organization_id(db, document))
@@ -224,7 +301,27 @@ def approve(db: Session, extraction: Extraction, user: User) -> None:
     extraction.status = ExtractionStatus.APPROVED
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
     learn_vendor(db, extraction)
+    record_event(db, extraction, "approved", user)
     db.commit()
+
+
+def reject(db: Session, extraction: Extraction, user: User, reason: str) -> None:
+    """Not a usable record (wrong document, illegible, not this client's): kept, never exported. Editing reopens it."""
+    _require_reviewable(extraction)
+    if not reason.strip():
+        raise ExtractionStateError("Give a reason for rejecting (it is kept in the history)")
+    extraction.status = ExtractionStatus.REJECTED
+    extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
+    record_event(db, extraction, "rejected", user, note=reason.strip()[:500])
+    db.commit()
+
+
+def is_exception(extraction: Extraction) -> bool:
+    """Needs attention beyond a normal check: failed, rejected, or blocked by an error."""
+    return extraction.status in (ExtractionStatus.FAILED, ExtractionStatus.REJECTED) or (
+        extraction.status == ExtractionStatus.NEEDS_REVIEW
+        and any(i.get("severity") == "error" for i in extraction.issues or [])
+    )
 
 
 def _vendor_template(db: Session, org_id: uuid.UUID, schema: DocumentSchema, source) -> tuple[dict | None, int | None]:
@@ -285,5 +382,5 @@ def learn_vendor(db: Session, extraction: Extraction) -> None:
 
 
 def _require_reviewable(extraction: Extraction) -> None:
-    if extraction.status not in (ExtractionStatus.NEEDS_REVIEW, ExtractionStatus.APPROVED):
+    if extraction.status not in (ExtractionStatus.NEEDS_REVIEW, ExtractionStatus.APPROVED, ExtractionStatus.REJECTED):
         raise ExtractionStateError(f"Extraction is {extraction.status}; wait for it to finish or run it again")
