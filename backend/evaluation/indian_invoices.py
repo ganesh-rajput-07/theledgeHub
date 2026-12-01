@@ -409,6 +409,7 @@ def html_tally(inv: Inv, rng: random.Random) -> str:
         if inv.irn
         else ""
     )
+
     def rates(rate: float) -> str:
         return f"<td class=r>{rate}%</td>" if inv.igst else f"<td class=r>{rate / 2}%</td><td class=r>{rate / 2}%</td>"
 
@@ -642,8 +643,10 @@ def truth(inv: Inv) -> dict:
         "total": inv.total,
         "irn": inv.irn,
         "trap": inv.trap,
-        "items": [{"description": d, "hsn": h, "qty": q, "rate": p, "gst_rate": g, "amount": a}
-                  for d, h, g, q, p, a in inv.lines],
+        "items": [
+            {"description": d, "hsn": h, "qty": q, "rate": p, "gst_rate": g, "amount": a}
+            for d, h, g, q, p, a in inv.lines
+        ],
     }
 
 

@@ -20,21 +20,41 @@ import pymupdf
 from PIL import Image, ImageFilter
 
 VENDORS = [
-    ("Shree Ganesh Textiles", "Surat", "24"), ("Mehta Dyeing & Printing Mills", "Surat", "24"),
-    ("Patel Packaging Industries", "Ahmedabad", "24"), ("Kumar Steel Traders", "Mumbai", "27"),
-    ("Sunrise Chemicals Pvt Ltd", "Vadodara", "24"), ("Jain Diamond Exports", "Surat", "24"),
-    ("Rao Logistics Services", "Bengaluru", "29"), ("Singh Office Supplies", "Delhi", "07"),
-    ("Desai Machine Tools LLP", "Rajkot", "24"), ("Nair Electricals", "Kochi", "32"),
+    ("Shree Ganesh Textiles", "Surat", "24"),
+    ("Mehta Dyeing & Printing Mills", "Surat", "24"),
+    ("Patel Packaging Industries", "Ahmedabad", "24"),
+    ("Kumar Steel Traders", "Mumbai", "27"),
+    ("Sunrise Chemicals Pvt Ltd", "Vadodara", "24"),
+    ("Jain Diamond Exports", "Surat", "24"),
+    ("Rao Logistics Services", "Bengaluru", "29"),
+    ("Singh Office Supplies", "Delhi", "07"),
+    ("Desai Machine Tools LLP", "Rajkot", "24"),
+    ("Nair Electricals", "Kochi", "32"),
 ]
 BUYERS = [("Bhavsar & Co. Chartered Accountants", "24"), ("Tapi Fabrics Pvt Ltd", "24"), ("Orbit Retail LLP", "27")]
 ITEMS = [
-    ("Polyester fabric 60GSM", 5407, 18), ("Reactive dye - blue", 3204, 18), ("Corrugated box 5-ply", 4819, 12),
-    ("MS flat bar 40x6mm", 7214, 18), ("Caustic soda flakes", 2815, 18), ("A4 copier paper 75GSM", 4802, 12),
-    ("Freight - road transport", 9965, 5), ("CNC tool holder", 8466, 18), ("LED panel light 15W", 9405, 12),
+    ("Polyester fabric 60GSM", 5407, 18),
+    ("Reactive dye - blue", 3204, 18),
+    ("Corrugated box 5-ply", 4819, 12),
+    ("MS flat bar 40x6mm", 7214, 18),
+    ("Caustic soda flakes", 2815, 18),
+    ("A4 copier paper 75GSM", 4802, 12),
+    ("Freight - road transport", 9965, 5),
+    ("CNC tool holder", 8466, 18),
+    ("LED panel light 15W", 9405, 12),
     ("Annual maintenance charges", 9987, 18),
 ]
-FIELDS = ["vendor_name", "vendor_gstin", "buyer_name", "buyer_gstin", "invoice_number", "invoice_date",
-          "subtotal", "tax_total", "total"]
+FIELDS = [
+    "vendor_name",
+    "vendor_gstin",
+    "buyer_name",
+    "buyer_gstin",
+    "invoice_number",
+    "invoice_date",
+    "subtotal",
+    "tax_total",
+    "total",
+]
 _CHARS = string.digits + string.ascii_uppercase
 
 
@@ -63,18 +83,34 @@ def make_invoice(n: int, rng: random.Random) -> dict:
     lines = []
     for desc, hsn, rate in rng.sample(ITEMS, rng.randint(1, 4)):
         qty, price = rng.randint(1, 200), round(rng.uniform(40, 2500), 2)
-        lines.append({"description": desc, "hsn": hsn, "qty": qty, "price": price, "gst_rate": rate,
-                      "amount": round(qty * price, 2)})
+        lines.append(
+            {
+                "description": desc,
+                "hsn": hsn,
+                "qty": qty,
+                "price": price,
+                "gst_rate": rate,
+                "amount": round(qty * price, 2),
+            }
+        )
     intra = state == buyer_state
     subtotal = round(sum(line["amount"] for line in lines), 2)
     tax = round(sum(line["amount"] * line["gst_rate"] / 100 for line in lines), 2)
     day = date(2026, 4, 1) + timedelta(days=rng.randint(0, 200))
     return {
-        "vendor_name": vendor, "vendor_city": city, "vendor_gstin": gstin(state, rng),
-        "buyer_name": buyer, "buyer_gstin": gstin(buyer_state, rng),
+        "vendor_name": vendor,
+        "vendor_city": city,
+        "vendor_gstin": gstin(state, rng),
+        "buyer_name": buyer,
+        "buyer_gstin": gstin(buyer_state, rng),
         "invoice_number": rng.choice(["INV/26-27/{:04d}", "SG-{:05d}", "{:06d}"]).format(rng.randint(1, 9999)),
-        "invoice_date": day.isoformat(), "lines": lines, "intra_state": intra,
-        "subtotal": subtotal, "tax_total": tax, "total": round(subtotal + tax, 2), "trap": None,
+        "invoice_date": day.isoformat(),
+        "lines": lines,
+        "intra_state": intra,
+        "subtotal": subtotal,
+        "tax_total": tax,
+        "total": round(subtotal + tax, 2),
+        "trap": None,
         "id": n,
     }
 
@@ -104,8 +140,14 @@ def draw(inv: dict, layout: int) -> pymupdf.Document:
         text(x, y, h, 9, True)
     y += 16
     for i, line in enumerate(inv["lines"], 1):
-        row = (str(i), f"{line['description']} ({line['hsn']})", str(line["qty"]), money(line["price"]),
-               f"{line['gst_rate']}%", money(line["amount"]))
+        row = (
+            str(i),
+            f"{line['description']} ({line['hsn']})",
+            str(line["qty"]),
+            money(line["price"]),
+            f"{line['gst_rate']}%",
+            money(line["amount"]),
+        )
         for x, cell in zip((40, 80, 300, 350, 420, 500), row, strict=True):
             text(x, y, cell, 9)
         y += 15
@@ -161,8 +203,15 @@ def main() -> None:
             doc = scan(doc, rng)
         name = f"invoice_{inv['id']:02d}.pdf"
         doc.save(args.out / name)
-        truth.append({"file": name, "scanned": scanned, "trap": inv["trap"],
-                      **{k: inv[k] for k in FIELDS}, "lines": inv["lines"]})
+        truth.append(
+            {
+                "file": name,
+                "scanned": scanned,
+                "trap": inv["trap"],
+                **{k: inv[k] for k in FIELDS},
+                "lines": inv["lines"],
+            }
+        )
     (args.out / "truth.json").write_text(json.dumps(truth, indent=2))
     print(f"{len(truth)} invoices -> {args.out} ({sum(t['scanned'] for t in truth)} scanned)")
 

@@ -66,17 +66,27 @@ def main() -> None:
         start = time.perf_counter()
         values, items = extract(INVOICE, from_pdf(data))
         item_ok = len(items) == len(t["items"]) and all(
-            abs(float(i["amount"]) - w["amount"]) <= 0.02 and i.get("hsn") == w["hsn"]
+            abs(float(i["amount"]) - w["amount"]) <= 0.02
+            and i.get("hsn") == w["hsn"]
             and (i.get("gst_rate") is not None and abs(float(i["gst_rate"]) - w["gst_rate"]) < 0.01)
             for i, w in zip(items, t["items"], strict=False)
         )
         score["line_items"] += item_ok
         if not item_ok and args.show:
-            print(f"{t['file']:11} {t['layout']:8}{' scan' if t['scanned'] else '     '} line_items      "
-                  f"got {[(i.get('hsn'), i.get('gst_rate'), i.get('amount')) for i in items]}")
+            print(
+                f"{t['file']:11} {t['layout']:8}{' scan' if t['scanned'] else '     '} line_items      "
+                f"got {[(i.get('hsn'), i.get('gst_rate'), i.get('amount')) for i in items]}"
+            )
         flagged = any(i.code == "tax_rate_mismatch" for i in validate(INVOICE, values, items=items))
-        traps["caught" if t.get("trap") and flagged else "missed" if t.get("trap") else
-              "false alarm" if flagged else "clean"] += 1
+        traps[
+            "caught"
+            if t.get("trap") and flagged
+            else "missed"
+            if t.get("trap")
+            else "false alarm"
+            if flagged
+            else "clean"
+        ] += 1
         seconds += time.perf_counter() - start
         for field in FIELDS:
             ok = same(field, values.get(field), t[field])
@@ -94,8 +104,10 @@ def main() -> None:
         print(f"{field:16} {score[field] / n:6.0%}")
     print(f"{'ALL FIELDS':16} {sum(score[f] for f in FIELDS) / (n * len(FIELDS)):6.0%}")
     print(f"{'line items':16} {score['line_items'] / n:6.0%}  (every item's HSN, GST rate and amount right)")
-    print(f"wrong-GST-rate trap: caught {traps['caught']}, missed {traps['missed']}, "
-          f"false alarms {traps['false alarm']} (on {traps['clean'] + traps['false alarm']} correct invoices)")
+    print(
+        f"wrong-GST-rate trap: caught {traps['caught']}, missed {traps['missed']}, "
+        f"false alarms {traps['false alarm']} (on {traps['clean'] + traps['false alarm']} correct invoices)"
+    )
     print("\nby layout:")
     for name, (ok, total) in sorted(per_layout.items()):
         print(f"  {name:16} {ok / total:6.0%}")
