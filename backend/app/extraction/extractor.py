@@ -3,6 +3,7 @@ fields the rules could not find or are unsure about. Without an LLM everything s
 
 import json
 import re
+from dataclasses import dataclass
 
 from app.extraction.schema import DocumentSchema, Field, clean_values
 from app.extraction.values import gstin_is_valid, parse_amount, parse_date
@@ -118,16 +119,23 @@ def combine(schema: DocumentSchema, reading, answer: dict | None) -> dict:
     return out
 
 
-def extract(
+@dataclass
+class Extracted:
+    values: dict
+    items: list
+    evidence: dict  # field -> {confidence, source, page, box, snippet}
+
+
+def extract_detailed(
     schema: DocumentSchema,
     source,
     llm: LLMProvider | None = None,
     model: str = "",
     hints: dict | None = None,
     template: dict | None = None,
-) -> tuple[dict, list]:
-    """(values, line items). `source` is a Source (layout + e-invoice QR) or plain text. `template` is this vendor's
-    learned memory (from approved invoices); it is applied on top of the rule-based reading."""
+) -> Extracted:
+    """Values, line items and per-field evidence (confidence, where it came from, where it is on the page)."""
+    from app.extraction.india.evidence import build
     from app.extraction.india.source import Source
 
     if isinstance(source, str):
@@ -138,7 +146,38 @@ def extract(
     answer = None
     if llm is not None and (reading is None or needs_help(schema, reading.values, reading.confidence)):
         answer = llm_extract(llm, model, schema, source.text)
-    return clean_values(schema, combine(schema, reading, answer)), list(getattr(reading, "items", []) or [])
+    values = clean_values(schema, combine(schema, reading, answer))
+    ours = clean_values(schema, reading.values) if reading else {}
+    theirs = clean_values(schema, answer) if answer else {}
+    confidence, sources = {}, {}
+    for key, value in values.items():
+        if value is None:
+            continue
+        if reading is not None and ours.get(key) == value:
+            confidence[key], sources[key] = reading.confidence.get(key, 0.5), reading.sources.get(key, "rules")
+        elif theirs.get(key) == value:
+            confidence[key], sources[key] = LLM_TRUST, "llm"
+        else:
+            confidence[key], sources[key] = 0.5, "rules"
+    evidence = build(getattr(source, "layout", None), values, confidence, sources)
+    return Extracted(values, list(getattr(reading, "items", []) or []), evidence)
+
+
+LLM_TRUST = 0.6  # a model's answer that the rules could not confirm: always worth a look
+
+
+def extract(
+    schema: DocumentSchema,
+    source,
+    llm: LLMProvider | None = None,
+    model: str = "",
+    hints: dict | None = None,
+    template: dict | None = None,
+) -> tuple[dict, list]:
+    """(values, line items). `source` is a Source (layout + e-invoice QR) or plain text. `template` is this vendor's
+    learned memory (from approved invoices); it is applied on top of the rule-based reading."""
+    result = extract_detailed(schema, source, llm, model, hints, template)
+    return result.values, result.items
 
 
 MEMORY_TRUST = 0.97  # a value found where this vendor always prints it, confirmed by earlier approvals
@@ -156,6 +195,7 @@ def apply_memory(reading, source, template: dict) -> None:
             continue
         reading.values[field] = memory.coerce(field, value)
         reading.confidence[field] = MEMORY_TRUST
+        reading.sources[field] = "memory"
     amounts = {f: v for f, v in remembered.items() if f in memory.AMOUNTS and v is not None}
     if amounts:
         pool = {key: list(cands) for key, cands in reading.amounts.items()}
@@ -164,7 +204,10 @@ def apply_memory(reading, source, template: dict) -> None:
         values, confidence = reconcile(pool)
         for field, value in values.items():
             reading.values[field] = value
-            reading.confidence[field] = max(confidence[field], MEMORY_TRUST if field in amounts else 0)
+            remembered_here = field in amounts and abs(float(amounts[field]) - float(value)) <= 0.01
+            reading.confidence[field] = max(confidence[field], MEMORY_TRUST if remembered_here else 0)
+            if remembered_here:
+                reading.sources[field] = "memory"
 
 
 def extract_values(

@@ -48,6 +48,7 @@ class Reading:
     confidence: dict = field(default_factory=dict)
     amounts: dict = field(default_factory=dict)  # field -> [Candidate], kept for re-reconciling with other sources
     items: list = field(default_factory=list)  # line items: description, hsn, qty, rate, gst_rate, amount
+    sources: dict = field(default_factory=dict)  # field -> "rules" | "qr" | "memory" (where the value came from)
 
 
 # ---------------------------------------------------------------- small helpers
@@ -764,4 +765,7 @@ def read(source: Source) -> Reading:
     for key, value in (source.qr or {}).items():  # the signed e-invoice QR is exact
         if key in ("vendor_gstin", "buyer_gstin", "invoice_number", "invoice_date", "irn"):
             reading.values[key], reading.confidence[key] = value, 1.0
+            reading.sources[key] = "qr"
+    for key in reading.values:
+        reading.sources.setdefault(key, "rules")
     return reading
