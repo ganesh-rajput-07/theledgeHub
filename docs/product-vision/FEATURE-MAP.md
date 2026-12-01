@@ -35,11 +35,11 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Editable fields, corrections | ✅ | Every correction in the audit log (old → new) |
 | Highlight uncertain values | ✅ | Amber outline + “Please check” |
 | Validation: required, GSTIN, arithmetic | ✅ | Plus round-off, GST type/split, item rates, items vs taxable value, date, client GSTIN, large amount, custom rules |
-| Quantity × unit price = line amount | ☐ | Line items are read; this check is not written yet |
+| Quantity × unit price = line amount | ✅ | Every line: qty × rate, less a discount (₹ or %), tax-inclusive amounts accepted. Caught 221/221 one-digit misreads worth ₹2 or more; 0 false alarms on 147 invoices (100 generated, 47 real) |
 | Vendor profiles / GSTIN matching | ✅ | Vendors page: every supplier by GSTIN with invoice count, approved total, last invoice and its invoices; vendor memory learns each layout from approvals (real repeat-vendor invoices 86% → 89%); managers can forget a vendor's memory |
 | Vendor aliases | ✅ | Every printed name a GSTIN appeared under is listed; a manager can set the name used on future invoices |
 | Duplicate detection: invoice identity | ✅ | Vendor GSTIN + invoice number, per organization |
-| Duplicate detection: file hash, similarity | ☐ | |
+| Duplicate detection: file hash, similarity | ◐ | Same file (SHA-256 of the uploaded bytes, photos included) reported at upload and flagged on extraction, per organization; no similarity matching |
 | Export: Excel | ✅ | Approved only, typed cells, line-items sheet, formula-injection safe |
 | Export: CSV, JSON, column order, saved templates | ☐ | |
 | Audit: upload, edit, approve, export | ✅ | Settings → Activity |
@@ -67,7 +67,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `invoices` (typed, NUMERIC money) | ☐ | |
 | `invoice_line_items` | ◐ | JSONB `line_items` on the extraction |
 | `invoice_taxes` | ◐ | CGST/SGST/IGST fields on the extraction |
-| `duplicate_matches` | ◐ | Duplicate key on the extraction |
+| `duplicate_matches` | ◐ | Duplicate key on the extraction + indexed file checksum on the document |
 | `export_templates`, `export_jobs` | ☐ | Export is synchronous |
 | `document_tags`, `document_entities` | ☐ | |
 | `workflow_definitions`, `workflow_runs` | ☐ | |
