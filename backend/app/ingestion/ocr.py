@@ -54,7 +54,10 @@ def ocr_page_boxes(page: pymupdf.Page, dpi: int) -> list[tuple[str, tuple[float,
     for text, box in lines:
         points = [(x * cos - y * sin, x * sin + y * cos) for x, y in box]
         xs, ys = [p[0] for p in points], [p[1] for p in points]
-        out.append((text, (min(xs) * scale, min(ys) * scale, max(xs) * scale, max(ys) * scale)))
+        # plain floats: numpy numbers can't be stored as JSON (layout snapshots)
+        out.append(
+            (text, (float(min(xs) * scale), float(min(ys) * scale), float(max(xs) * scale), float(max(ys) * scale)))
+        )
     return out
 
 
