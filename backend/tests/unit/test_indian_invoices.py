@@ -483,3 +483,40 @@ def test_vendor_memory_checks_the_shape_of_invoice_numbers():
 
     assert "invoice_number" not in memory.apply(template, from_text("Invoice   Net2source\n"))
     assert memory.apply(template, from_text("Invoice   2021-22-D-0152\n"))["invoice_number"] == "2021-22-D-0152"
+
+
+# ---------------------------------------------------------------- confidence and evidence
+
+
+def test_every_value_carries_confidence_source_and_where_it_was_found():
+    from app.extraction.extractor import extract_detailed
+
+    result = extract_detailed(
+        INVOICE,
+        TEMPLATE.format(
+            supplier_line="KRISHNA TRADERS",
+            supplier=SUPPLIER,
+            buyer=BUYER,
+            n=77,
+            supplier_name="KRISHNA TRADERS",
+            number_label="Invoice No.",
+            date_label="Dated",
+            buyer_label="Buyer (Bill to)",
+            sub_label="Taxable Value",
+            igst_label="IGST",
+            total_label="Grand Total",
+        ),
+    )
+    total = result.evidence["total"]
+    assert total["source"] == "rules" and total["confidence"] >= 0.9
+    assert total["page"] == 1 and "Grand Total" in total["snippet"] and len(total["box"]) == 4
+    assert "CGST" not in result.evidence  # no value, no evidence
+
+
+def test_qr_values_are_marked_as_coming_from_the_qr():
+    from app.extraction.extractor import extract_detailed
+
+    source = Source.from_text("Acme\nInvoice No: SG/l2\nTotal 11,800.00")
+    source.qr = {"invoice_number": "SG/12", "vendor_gstin": SUPPLIER}
+    evidence = extract_detailed(INVOICE, source).evidence
+    assert evidence["invoice_number"]["source"] == "qr" and evidence["invoice_number"]["confidence"] == 1.0

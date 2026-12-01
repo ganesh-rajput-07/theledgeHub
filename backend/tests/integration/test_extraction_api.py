@@ -244,3 +244,16 @@ def test_vendor_memory_is_not_shared_between_organizations(api, make_tenant):
     other_doc = response.json()["document_id"]
     other.post(f"/api/v1/documents/{other_doc}/extraction", json={})
     assert other.get(f"/api/v1/documents/{other_doc}/extraction").json()["vendor_memory"] is None
+
+
+def test_evidence_is_returned_and_corrections_are_marked_manual(api):
+    pdf, _truth = make_invoice_pdf(1)
+    doc = upload(api, pdf)
+    result = extract(api, doc)
+    evidence = result["evidence"]
+    assert evidence["total"]["page"] == 1 and evidence["total"]["source"] == "rules"
+    assert 0 < evidence["invoice_number"]["confidence"] <= 1
+    corrected = api.patch(f"/api/v1/documents/{doc}/extraction", json={"values": {"invoice_number": "FIXED-1"}})
+    after = corrected.json()["evidence"]
+    assert after["invoice_number"] == {"confidence": 1.0, "source": "manual"}
+    assert after["total"] == evidence["total"]  # untouched fields keep their evidence
