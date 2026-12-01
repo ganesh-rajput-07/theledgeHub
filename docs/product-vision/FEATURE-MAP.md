@@ -29,11 +29,11 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Schema-based extraction | ✅ | `DocumentSchema` (fields as data) |
 | Versioned schemas | ☐ | One code-defined invoice schema, no version stored |
 | LLM extraction | ◐ | Optional BYOK, fills fields the rules miss |
-| Field confidence | ◐ | Computed per field internally; not stored or shown |
-| Evidence / source references (page, box, snippet) | ◐ | Page layout snapshot stored per extraction; per-field evidence not stored or shown |
+| Field confidence | ✅ | Stored per field; unsure fields (< 0.8) outlined “Please check” on the review screen |
+| Evidence / source references (page, box, snippet) | ✅ | Per field: page, box, printed text and source (page / e-invoice QR / vendor memory / AI / reviewer); click to open the page |
 | Side-by-side review | ✅ | PDF left, fields right |
 | Editable fields, corrections | ✅ | Every correction in the audit log (old → new) |
-| Highlight uncertain values | ☐ | Needs stored confidence |
+| Highlight uncertain values | ✅ | Amber outline + “Please check” |
 | Validation: required, GSTIN, arithmetic | ✅ | Plus round-off, GST type/split, item rates, items vs taxable value, date, client GSTIN, large amount, custom rules |
 | Quantity × unit price = line amount | ☐ | Line items are read; this check is not written yet |
 | Vendor profiles / GSTIN matching | ◐ | Vendor memory: each approval teaches where this vendor prints each field (real repeat-vendor invoices 86% → 89%; invoice number 62% → 69%, total 64% → 82%); no vendor directory screen |
@@ -59,8 +59,8 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `document_types`, `extraction_schemas` (versioned) | ☐ | Schemas are code |
 | `classification_runs` | ☐ | |
 | `extraction_runs` (engine, model, raw output) | ◐ | One `extractions` row per document, overwritten on re-run |
-| `extracted_fields` / `invoice_field_values` (raw, normalised, confidence, evidence) | ☐ | Values JSONB only |
-| `field_evidence` | ☐ | |
+| `extracted_fields` / `invoice_field_values` (raw, normalised, confidence, evidence) | ◐ | `extractions.evidence` JSONB per field (confidence, source, page, box, snippet) |
+| `field_evidence` | ◐ | In `extractions.evidence` |
 | `review_events` / `approval_events` | ◐ | Audit log holds corrections and approvals |
 | `validation_results` | ◐ | Issues stored as JSON on the extraction |
 | `vendors`, `vendor_aliases` | ◐ | `vendor_templates` (memory) per vendor GSTIN |
@@ -116,7 +116,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Requirement | Status | Note |
 | --- | --- | --- |
 | Separate classification / extraction / validation metrics | ◐ | Extraction benchmarks: 100% on 100 generated, 78% on 47 real invoices |
-| Evidence traceable to source pages | ☐ | |
+| Evidence traceable to source pages | ✅ | Page, box and printed text per field |
 | Encrypted API keys | ✅ | |
 | Encrypted stored files, retention controls | ☐ | |
 | Persistent job queue, retries | ✅ | `INGESTION_MODE=queue` workers |
