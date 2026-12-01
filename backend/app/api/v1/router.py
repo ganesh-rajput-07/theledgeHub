@@ -9,6 +9,7 @@ from app.api.v1 import (
     licence,
     organizations,
     providers,
+    vendors,
     workspaces,
 )
 
@@ -22,3 +23,4 @@ api_router.include_router(document_tools.router)
 api_router.include_router(extractions.router)
 api_router.include_router(providers.router)
 api_router.include_router(conversations.router)
+api_router.include_router(vendors.router)
