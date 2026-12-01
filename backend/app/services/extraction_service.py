@@ -112,29 +112,39 @@ def refresh_issues(
     config: RuleConfig | None = None,
 ) -> None:
     """Re-run validation and the duplicate check with the workspace's rules; call after every change to `values`."""
+    document = db.get(Document, extraction.document_id)
     if config is None:
-        document = db.get(Document, extraction.document_id)
         config = rule_config(db, document.workspace_id, schema.key)
     issues = validate(schema, extraction.values, config, items=extraction.line_items)
     extraction.duplicate_key = schema.duplicate_key(extraction.values)
     duplicate_rule = config.builtin.get("duplicate")
-    if extraction.duplicate_key and (duplicate_rule is None or duplicate_rule.enabled):
-        twin = db.scalar(
-            select(Document.filename)
-            .select_from(Extraction)
-            .join(Document, Document.id == Extraction.document_id)
-            .join(Workspace, Workspace.id == Document.workspace_id)
-            .where(
-                Workspace.organization_id == org_id,
-                Extraction.schema_key == extraction.schema_key,
-                Extraction.duplicate_key == extraction.duplicate_key,
-                Extraction.id != extraction.id,
-            )
-            .limit(1)
+    if duplicate_rule is not None and not duplicate_rule.enabled:
+        extraction.issues = [asdict(issue) for issue in issues]
+        return
+    severity = duplicate_rule.severity if duplicate_rule else "error"
+    # Compared with the organization's other extractions: the same vendor GSTIN + invoice number, or else exactly
+    # the same file uploaded again (caught even when the invoice number could not be read).
+    others = (
+        select(Document.filename)
+        .select_from(Extraction)
+        .join(Document, Document.id == Extraction.document_id)
+        .join(Workspace, Workspace.id == Document.workspace_id)
+        .where(
+            Workspace.organization_id == org_id,
+            Extraction.schema_key == extraction.schema_key,
+            Extraction.id != extraction.id,
         )
-        if twin:
-            severity = duplicate_rule.severity if duplicate_rule else "error"
-            issues.append(Issue("duplicate", f"Looks like a duplicate of {twin}", None, severity))
+        .order_by(Document.created_at)
+        .limit(1)
+    )
+    if extraction.duplicate_key and (
+        twin := db.scalar(others.where(Extraction.duplicate_key == extraction.duplicate_key))
+    ):
+        issues.append(Issue("duplicate", f"Looks like a duplicate of {twin}", None, severity))
+    elif document.checksum and (
+        twin := db.scalar(others.where(Document.checksum == document.checksum, Document.id != document.id))
+    ):
+        issues.append(Issue("duplicate", f"Same file as {twin}, uploaded again", None, severity))
     extraction.issues = [asdict(issue) for issue in issues]
 
 
