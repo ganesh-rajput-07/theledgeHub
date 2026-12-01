@@ -209,6 +209,37 @@ def _item_rates(values: dict, params: dict, _today: date) -> list[Problem]:
     ]
 
 
+def _line_amounts(values: dict, params: dict, _today: date) -> list[Problem]:
+    """Each line's quantity x rate (less its discount) must give its amount: catches a misread digit in one line
+    even when the totals were read correctly. A tax-inclusive amount column is accepted."""
+    problems = []
+    for number, item in enumerate(values.get("line_items") or [], start=1):
+        qty, rate, amount = (parse_amount(item.get(key)) for key in ("qty", "rate", "amount"))
+        if qty is None or rate is None or amount is None or qty <= 0 or rate <= 0:
+            continue
+        gross = qty * rate
+        net = gross - (parse_amount(item.get("discount")) or 0)
+        net *= 1 - (parse_amount(item.get("discount_pct")) or 0) / 100
+        expected = [gross, net]
+        if (gst := parse_amount(item.get("gst_rate"))) is not None:
+            expected += [x * (1 + gst / 100) for x in (gross, net)]
+        expected += [round(x) for x in expected]  # some invoices round each line to the rupee
+        # The printed rate may itself be rounded to paise, so allow for that across the quantity.
+        allowed = float(params.get("tolerance") or 0) + abs(qty) * 0.005 + 0.01
+        if any(abs(amount - x) <= allowed for x in expected):
+            continue
+        label = (item.get("description") or "").strip()
+        label = f" ({label[:40]}{'…' if len(label) > 40 else ''})" if label else ""
+        problems.append(
+            Problem(
+                "line_amount_mismatch",
+                f"Line {number}{label}: {qty:g} x {rate:,.2f} = {net:,.2f}, but the amount reads {amount:,.2f}",
+                None,
+            )
+        )
+    return problems[:5]
+
+
 def _items_add_up(values: dict, params: dict, _today: date) -> list[Problem]:
     items, subtotal = values.get("line_items") or [], parse_amount(values.get("subtotal"))
     amounts = [parse_amount(i.get("amount")) for i in items]
@@ -282,11 +313,17 @@ INVOICE_RULES: tuple[BuiltinRule, ...] = (
         True, "error", (Param("tolerance", "Difference allowed (₹)", "number", 1.0),), _item_rates,
     ),
     BuiltinRule(
+        "line_amounts", "Quantity x rate = amount",
+        "Each line's quantity times rate (less discount) must give its amount.",
+        True, "warning", (Param("tolerance", "Difference allowed (₹)", "number", 0.0),), _line_amounts,
+    ),
+    BuiltinRule(
         "items_add_up", "Items add up to taxable value", "The line items must add up to the taxable value.",
         True, "warning", (Param("tolerance", "Difference allowed (₹)", "number", 1.0),), _items_add_up,
     ),
     BuiltinRule(
-        "duplicate", "Duplicate invoice", "Same vendor GSTIN and invoice number as another document.", True, "error",
+        "duplicate", "Duplicate invoice",
+        "Same vendor GSTIN and invoice number as another document, or the same file uploaded again.", True, "error",
     ),
     BuiltinRule(
         "date_not_future", "Invoice date not in the future", "Catches misread or mistyped dates.", False, "error",
