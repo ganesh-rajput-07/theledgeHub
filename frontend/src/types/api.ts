@@ -150,10 +150,27 @@ export interface ExtractionField {
   required: boolean;
 }
 
+export interface ExportColumn {
+  key: string;
+  label: string;
+  type: string;
+  level: "document" | "item";
+}
+
 export interface ExtractionSchema {
   key: string;
   name: string;
   fields: ExtractionField[];
+  export_columns: ExportColumn[];
+}
+
+export interface ExportTemplate {
+  id: string;
+  name: string;
+  schema_key: string;
+  columns: { key: string; header: string }[];
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ExtractionIssue {
