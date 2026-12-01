@@ -257,3 +257,51 @@ def test_evidence_is_returned_and_corrections_are_marked_manual(api):
     after = corrected.json()["evidence"]
     assert after["invoice_number"] == {"confidence": 1.0, "source": "manual"}
     assert after["total"] == evidence["total"]  # untouched fields keep their evidence
+
+
+def test_history_keeps_every_run_and_every_decision(api):
+    pdf, truth = make_invoice_pdf(1)
+    doc = upload(api, pdf)
+    first = extract(api, doc)
+    api.patch(f"/api/v1/documents/{doc}/extraction", json={"values": {"invoice_number": "CORRECTED-1"}})
+    assert api.post(f"/api/v1/documents/{doc}/extraction/approve").status_code == 200
+    extract(api, doc)  # re-running starts a new run; the first stays as it was
+
+    history = api.get(f"/api/v1/documents/{doc}/extraction/history").json()
+    assert [e["action"] for e in history["events"]][::-1] == ["extracted", "corrected", "approved", "extracted"]
+    corrected = next(e for e in history["events"] if e["action"] == "corrected")
+    assert corrected["changes"]["invoice_number"] == {"from": truth["invoice_number"], "to": "CORRECTED-1"}
+    assert corrected["user_email"] == api.email
+    assert len(history["runs"]) == 2
+    oldest = history["runs"][-1]
+    assert oldest["values"] == first["values"] and oldest["engine"] == "rules" and oldest["schema_version"]
+
+
+def test_reject_needs_a_reason_is_never_exported_and_editing_reopens(api):
+    pdf, _truth = make_invoice_pdf(2)
+    doc = upload(api, pdf)
+    extract(api, doc)
+    assert api.post(f"/api/v1/documents/{doc}/extraction/reject", json={"reason": " "}).status_code == 409
+    rejected = api.post(f"/api/v1/documents/{doc}/extraction/reject", json={"reason": "Another client's bill"})
+    assert rejected.json()["status"] == "rejected"
+
+    exceptions = api.get(f"/api/v1/workspaces/{api.workspace_id}/extractions", params={"status": "exceptions"})
+    assert [e["document_id"] for e in exceptions.json()] == [doc]
+    book = openpyxl.load_workbook(
+        io.BytesIO(api.get(f"/api/v1/workspaces/{api.workspace_id}/extractions/export").content)
+    )
+    assert book.active.max_row == 1  # header only: rejected invoices are never exported
+
+    reopened = api.patch(f"/api/v1/documents/{doc}/extraction", json={"values": {"invoice_number": "X-1"}})
+    assert reopened.json()["status"] == "needs_review"
+    events = api.get(f"/api/v1/documents/{doc}/extraction/history").json()["events"]
+    assert next(e for e in events if e["action"] == "rejected")["note"] == "Another client's bill"
+
+
+def test_history_is_private_to_the_organization(api, make_tenant):
+    pdf, _truth = make_invoice_pdf(1)
+    doc = upload(api, pdf)
+    extract(api, doc)
+    other = make_tenant("history-other")
+    assert other.get(f"/api/v1/documents/{doc}/extraction/history").status_code == 404
+    assert other.post(f"/api/v1/documents/{doc}/extraction/reject", json={"reason": "x"}).status_code == 404
