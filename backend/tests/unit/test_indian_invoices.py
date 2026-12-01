@@ -419,3 +419,67 @@ def test_labels_and_address_lines_are_not_party_names():
     ):
         assert not _name_like(text), text
     assert _name_like("Microsoft Corporation (India) Private Limited")
+
+
+# ---------------------------------------------------------------- vendor memory
+
+
+def _vendor_layout(ref, total, extra_line=""):
+    from app.extraction.india.layout import from_text
+
+    return from_text(
+        f"Acme Cloud Services\nPayment Ref: {ref}\n{extra_line}\nCharges      1,000.00\n"
+        f"Amt to be paid      INR {total}\n"
+    )
+
+
+def test_vendor_memory_learns_unknown_wordings():
+    from app.extraction.india import memory
+
+    template = memory.merge(
+        None,
+        memory.learn(
+            _vendor_layout("E0400G0SDF", "1,180.00"),
+            {"vendor_name": "Acme Cloud Services Pvt Ltd", "invoice_number": "E0400G0SDF", "total": 1180.0},
+        ),
+    )
+    read_back = memory.apply(template, _vendor_layout("E0400H8IAU", "2,360.00", "Order 677"))
+    assert read_back["invoice_number"] == "E0400H8IAU" and read_back["total"] == 2360.0
+    assert read_back["vendor_name"] == "Acme Cloud Services Pvt Ltd"
+
+
+def test_vendor_memory_never_learns_from_unsafe_positions():
+    from app.extraction.india import memory
+    from app.extraction.india.layout import from_text
+
+    # '677' appears inside an amount and as a token: only the whole token is a match.
+    layout = from_text("Shop No B9 Nirvana Courtyard   677\nTotal   1,36,677.00\n")
+    learned = memory.learn(layout, {"invoice_number": "677"})["fields"]
+    assert learned.get("invoice_number", {}).get("anchor") != "total"  # here: nothing trustworthy to learn from
+    # an amount printed twice: never learned from the unit ('12 pcs') or a bare position, only from a label
+    twice = from_text("12 pcs   500.00\nSomething   500.00\n")
+    learned = memory.learn(twice, {"subtotal": 500.0})["fields"]["subtotal"]
+    assert learned["anchor"] == "something" and learned["where"] == "right"
+    only_unit = from_text("12 pcs   500.00\n")
+    assert "subtotal" not in memory.learn(only_unit, {"subtotal": 500.0})["fields"]
+
+
+def test_vendor_memory_checks_the_shape_of_invoice_numbers():
+    from app.extraction.india import memory
+
+    template = {
+        "fields": {
+            "invoice_number": {
+                "anchor": "invoice",
+                "where": "right",
+                "x": 0.5,
+                "y": 0.2,
+                "page": "first",
+                "shape": "9999-99-A-9999",
+            }
+        }
+    }
+    from app.extraction.india.layout import from_text
+
+    assert "invoice_number" not in memory.apply(template, from_text("Invoice   Net2source\n"))
+    assert memory.apply(template, from_text("Invoice   2021-22-D-0152\n"))["invoice_number"] == "2021-22-D-0152"

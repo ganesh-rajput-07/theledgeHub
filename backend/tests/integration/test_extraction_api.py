@@ -158,3 +158,89 @@ def test_corrections_are_audited_with_before_and_after(api):
     entry = entries[0]
     assert entry["actor_email"] == api.email and entry["target_id"] == doc_id
     assert entry["details"]["changes"] == {"invoice_number": {"from": original_number, "to": "INV-FIXED-1"}}
+
+
+VENDOR_INVOICE = """Acme Cloud Services Pvt Ltd
+GSTIN 24AAACR5055K1ZD
+Payment Ref: {ref}            Statement Date: {date}
+Sold-To
+Tapi Fabrics Pvt Ltd
+Charges                          {sub}
+IGST 18%                         {tax}
+Amt to be paid                   INR {total}
+"""
+
+
+def test_approving_teaches_vendor_memory_for_the_next_invoice(api):
+    """'Payment Ref' and 'Amt to be paid' are not wordings the rules know. After one corrected, approved invoice,
+    the next invoice from the same vendor GSTIN is read with the learned layout."""
+    first = upload(
+        api,
+        make_pdf(
+            [
+                VENDOR_INVOICE.format(
+                    ref="E0400G0SDF", date="07/10/2026", sub="10,000.00", tax="1,800.00", total="11,800.00"
+                )
+            ]
+        ),
+        "a.pdf",
+    )
+    result = extract(api, first)
+    assert result["values"]["invoice_number"] != "E0400G0SDF" and result["vendor_memory"] is None
+    patch = {
+        "invoice_number": "E0400G0SDF",
+        "total": 11800.0,
+        "subtotal": 10000.0,
+        "tax_total": 1800.0,
+        "buyer_name": "Tapi Fabrics Pvt Ltd",
+        "invoice_date": "2026-10-07",
+    }
+    assert api.patch(f"/api/v1/documents/{first}/extraction", json={"values": patch}).status_code == 200
+    approved = api.post(f"/api/v1/documents/{first}/extraction/approve")
+    assert approved.status_code == 200, approved.text
+
+    second = upload(
+        api,
+        make_pdf(
+            [
+                VENDOR_INVOICE.format(
+                    ref="E0400H8IAU", date="07/12/2026", sub="1,58,400.00", tax="28,512.00", total="1,86,912.00"
+                )
+            ]
+        ),
+        "b.pdf",
+    )
+    result = extract(api, second)
+    values = result["values"]
+    assert result["vendor_memory"] == 1
+    assert values["invoice_number"] == "E0400H8IAU"
+    assert values["invoice_date"] == "2026-12-07"
+    assert (values["subtotal"], values["total"]) == (158400.0, 186912.0)
+
+
+def test_vendor_memory_is_not_shared_between_organizations(api, make_tenant):
+    pdf = make_pdf([VENDOR_INVOICE.format(ref="E1", date="07/10/2026", sub="10.00", tax="1.80", total="11.80")])
+    doc = upload(api, pdf, "a.pdf")
+    extract(api, doc)
+    api.patch(
+        f"/api/v1/documents/{doc}/extraction",
+        json={
+            "values": {
+                "invoice_number": "E1",
+                "total": 11.8,
+                "subtotal": 10.0,
+                "tax_total": 1.8,
+                "buyer_name": "X",
+                "invoice_date": "2026-10-07",
+            }
+        },
+    )
+    assert api.post(f"/api/v1/documents/{doc}/extraction/approve").status_code == 200
+
+    other = make_tenant("memory-other")
+    response = other.post(
+        f"/api/v1/workspaces/{other.workspace_id}/documents", files={"file": ("b.pdf", pdf, "application/pdf")}
+    )
+    other_doc = response.json()["document_id"]
+    other.post(f"/api/v1/documents/{other_doc}/extraction", json={})
+    assert other.get(f"/api/v1/documents/{other_doc}/extraction").json()["vendor_memory"] is None
