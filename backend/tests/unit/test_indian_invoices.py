@@ -363,6 +363,40 @@ def test_item_rules():
     assert _item_rates(unrated, {}, date.today()) == []  # no rate printed: nothing to check against
 
 
+def test_each_line_must_be_quantity_times_rate():
+    from app.extraction.rules import _line_amounts
+
+    def check(**item):
+        return _line_amounts({"line_items": [{"description": "Cotton yarn", **item}]}, {}, date.today())
+
+    assert check(qty=10, rate=450.0, amount=4500.0) == []
+    assert check(qty=10, rate=450.0, discount=200.0, amount=4300.0) == []  # discount in rupees
+    assert check(qty=10, rate=450.0, discount_pct=10.0, amount=4050.0) == []  # discount in per cent
+    assert check(qty=10, rate=450.0, gst_rate=18.0, amount=5310.0) == []  # amount column includes GST
+    assert check(qty=3, rate=33.33, amount=100.0) == []  # rate printed rounded, line rounded to the rupee
+    assert check(qty=None, rate=450.0, amount=4500.0) == []  # nothing to check against
+    [problem] = check(qty=10, rate=450.0, amount=4850.0)  # one digit misread
+    assert problem.code == "line_amount_mismatch"
+    assert problem.message == "Line 1 (Cotton yarn): 10 x 450.00 = 4,500.00, but the amount reads 4,850.00"
+
+
+def test_a_discount_column_is_read_and_never_taken_for_the_amount():
+    from app.extraction.extractor import extract
+
+    text = (
+        "Description        HSN     Qty    Rate      Disc %   Amount\n"
+        "Polyester fabric   5407    10     500.00    10%      4,500.00\n"
+        "Viscose yarn       5510    4      250.00    0        1,000.00\n"
+        "Sub Total   5,500.00\nIGST   275.00\nGrand Total   5,775.00\n"
+    )
+    values, items = extract(INVOICE, text)
+    assert [(i["qty"], i["rate"], i["amount"], i.get("discount_pct")) for i in items] == [
+        (10.0, 500.0, 4500.0, 10.0),
+        (4.0, 250.0, 1000.0, None),
+    ]
+    assert "line_amount_mismatch" not in [i.code for i in validate(INVOICE, values, items=items)]
+
+
 def test_excel_export_has_a_line_items_sheet():
     import io
 
