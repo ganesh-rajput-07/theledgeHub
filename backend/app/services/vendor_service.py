@@ -5,11 +5,11 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.extraction.values import gstin_is_valid, normalize, parse_amount
-from app.models import Document, Extraction, ExtractionStatus, VendorTemplate
+from app.extraction.values import gstin_is_valid, normalize
+from app.models import Document, Extraction, ExtractionStatus, Invoice, VendorTemplate
 
 
 @dataclass
@@ -55,12 +55,19 @@ def directory(db: Session, workspace_id: uuid.UUID, organization_id: uuid.UUID) 
         vendor.invoices += 1
         if extraction.status == ExtractionStatus.APPROVED:
             vendor.approved += 1
-            vendor.approved_total += parse_amount(values.get("total")) or 0.0
         date = values.get("invoice_date")
         if isinstance(date, str) and (vendor.last_invoice_date is None or date > vendor.last_invoice_date):
             vendor.last_invoice_date = date
         if values.get("vendor_name"):
             names[gstin].setdefault(normalize(values["vendor_name"]), str(values["vendor_name"]))
+    # Summed in the database over NUMERIC(18,2): exact to the paisa, however many invoices.
+    totals = dict(
+        db.execute(
+            select(Invoice.vendor_gstin, func.sum(Invoice.total))
+            .where(Invoice.workspace_id == workspace_id, Invoice.status == ExtractionStatus.APPROVED)
+            .group_by(Invoice.vendor_gstin)
+        ).all()
+    )
     templates = _templates(db, organization_id)
     for gstin, vendor in vendors.items():
         template = templates.get(gstin)
@@ -70,7 +77,7 @@ def directory(db: Session, workspace_id: uuid.UUID, organization_id: uuid.UUID) 
         seen = list(names[gstin].values())
         vendor.name = (template.template.get("vendor_name") if template else None) or (seen[0] if seen else None)
         vendor.aliases = [n for n in seen if normalize(n) != normalize(vendor.name or "")]
-        vendor.approved_total = round(vendor.approved_total, 2)
+        vendor.approved_total = float(totals.get(gstin) or 0)
     return sorted(vendors.values(), key=lambda v: (-v.invoices, v.name or ""))
 
 
