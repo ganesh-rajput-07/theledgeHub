@@ -36,8 +36,8 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Highlight uncertain values | ✅ | Amber outline + “Please check” |
 | Validation: required, GSTIN, arithmetic | ✅ | Plus round-off, GST type/split, item rates, items vs taxable value, date, client GSTIN, large amount, custom rules |
 | Quantity × unit price = line amount | ☐ | Line items are read; this check is not written yet |
-| Vendor profiles / GSTIN matching | ◐ | Vendor memory: each approval teaches where this vendor prints each field (real repeat-vendor invoices 86% → 89%; invoice number 62% → 69%, total 64% → 82%); no vendor directory screen |
-| Vendor aliases | ☐ | |
+| Vendor profiles / GSTIN matching | ✅ | Vendors page: every supplier by GSTIN with invoice count, approved total, last invoice and its invoices; vendor memory learns each layout from approvals (real repeat-vendor invoices 86% → 89%); managers can forget a vendor's memory |
+| Vendor aliases | ✅ | Every printed name a GSTIN appeared under is listed; a manager can set the name used on future invoices |
 | Duplicate detection: invoice identity | ✅ | Vendor GSTIN + invoice number, per organization |
 | Duplicate detection: file hash, similarity | ☐ | |
 | Export: Excel | ✅ | Approved only, typed cells, line-items sheet, formula-injection safe |
@@ -63,7 +63,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `field_evidence` | ◐ | In `extractions.evidence` |
 | `review_events` / `approval_events` | ✅ | `extraction_events`: extracted, corrected (old → new), approved, rejected (reason); History panel on the review screen |
 | `validation_results` | ◐ | Issues stored as JSON on the extraction |
-| `vendors`, `vendor_aliases` | ◐ | `vendor_templates` (memory) per vendor GSTIN |
+| `vendors`, `vendor_aliases` | ◐ | Derived from extractions + `vendor_templates` (memory and chosen name) per vendor GSTIN; no separate table |
 | `invoices` (typed, NUMERIC money) | ☐ | |
 | `invoice_line_items` | ◐ | JSONB `line_items` on the extraction |
 | `invoice_taxes` | ◐ | CGST/SGST/IGST fields on the extraction |
@@ -83,7 +83,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Comments, notes, mentions | ☐ | |
 | Email inbox | ☐ | |
 | Saved export templates | ☐ | |
-| Vendor history | ◐ | Data exists (approved extractions per vendor GSTIN); no screen |
+| Vendor history | ✅ | Vendors page lists each supplier's invoices with date, status and total |
 | Monthly processing reports, reminders | ☐ | |
 | Questions across documents with page citations | ✅ | Research page |
 | Summaries, cross-document comparisons, saved searches | ☐ | |
