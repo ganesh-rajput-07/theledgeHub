@@ -170,6 +170,16 @@ export interface LineItem {
   rate: number | null;
   gst_rate: number | null;
   amount: number;
+  discount?: number;
+  discount_pct?: number;
+}
+
+export interface DocumentUploadResult {
+  document_id: string;
+  filename: string;
+  status: string;
+  message: string;
+  duplicate_of: { document_id: string; filename: string; workspace_id: string; created_at: string } | null;
 }
 
 export interface ExtractionHistory {

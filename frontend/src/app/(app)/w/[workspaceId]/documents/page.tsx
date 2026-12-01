@@ -10,7 +10,7 @@ import { Badge, Button, Card, EmptyState, ErrorText, PageHeader, Spinner } from 
 import { api, fileUrl } from "@/lib/api";
 import { cn, formatBytes, formatDate } from "@/lib/format";
 import { keys, useDocuments } from "@/lib/queries";
-import type { DocumentItem, DocumentStatusInfo } from "@/types/api";
+import type { DocumentItem, DocumentStatusInfo, DocumentUploadResult } from "@/types/api";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.docx,.txt,.md";
 const PDF = "application/pdf";
@@ -48,16 +48,28 @@ export default function DocumentsPage() {
   const [merging, setMerging] = useState(false);
   const [pagesOf, setPagesOf] = useState<DocumentItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [repeats, setRepeats] = useState<string[]>([]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.documents(workspaceId) });
 
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
       const failures: string[] = [];
+      const again: string[] = [];
+      setRepeats([]);
       for (const file of files) {
         const body = new FormData();
         body.append("file", file);
         try {
-          await api(`workspaces/${workspaceId}/documents`, { method: "POST", body });
+          const result = await api<DocumentUploadResult>(`workspaces/${workspaceId}/documents`, {
+            method: "POST",
+            body,
+          });
+          if (result.duplicate_of) {
+            again.push(
+              `${file.name} is the same file as ${result.duplicate_of.filename}, uploaded ${formatDate(result.duplicate_of.created_at)}`,
+            );
+            setRepeats([...again]);
+          }
         } catch (err) {
           failures.push(`${file.name}: ${(err as Error).message}`);
         }
@@ -147,6 +159,16 @@ export default function DocumentsPage() {
         )}
         <ErrorText error={error ?? reprocess.error ?? remove.error} />
         {notice && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+        {repeats.length > 0 && (
+          <div role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p className="font-medium">Already uploaded — kept, and flagged as a duplicate when extracted:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {repeats.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <Card className="overflow-hidden">
           {isLoading ? (
