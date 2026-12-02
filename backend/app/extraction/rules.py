@@ -6,6 +6,7 @@ execute on the server. The defaults reproduce the built-in behaviour exactly, so
 validates the same way as before rules were configurable.
 """
 
+import math
 import re
 import uuid
 from collections.abc import Callable
@@ -209,21 +210,40 @@ def _item_rates(values: dict, params: dict, _today: date) -> list[Problem]:
     ]
 
 
+def _precise(value) -> float | None:
+    """Like parse_amount but without rounding to paise: quantities (0.125 kg) and rates (41.1856) keep every
+    decimal they were printed with, or qty x rate would be off and raise false alarms."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    match = re.search(r"\d[\d,]*(?:\.\d+)?", str(value))
+    if not match:
+        return None
+    number = float(match.group().replace(",", ""))
+    return -number if (parse_amount(value) or 0) < 0 else number
+
+
 def _line_amounts(values: dict, params: dict, _today: date) -> list[Problem]:
     """Each line's quantity x rate (less its discount) must give its amount: catches a misread digit in one line
-    even when the totals were read correctly. A tax-inclusive amount column is accepted."""
+    even when the totals were read correctly. Accepted too: amounts or rates that include GST, a discount column
+    whose figures are per cent without a % sign, and lines rounded (half up) to the rupee."""
     problems = []
     for number, item in enumerate(values.get("line_items") or [], start=1):
-        qty, rate, amount = (parse_amount(item.get(key)) for key in ("qty", "rate", "amount"))
+        qty, rate, amount = _precise(item.get("qty")), _precise(item.get("rate")), parse_amount(item.get("amount"))
         if qty is None or rate is None or amount is None or qty <= 0 or rate <= 0:
             continue
         gross = qty * rate
-        net = gross - (parse_amount(item.get("discount")) or 0)
-        net *= 1 - (parse_amount(item.get("discount_pct")) or 0) / 100
+        discount = parse_amount(item.get("discount")) or 0
+        net = (gross - discount) * (1 - (parse_amount(item.get("discount_pct")) or 0) / 100)
         expected = [gross, net]
+        if 0 < discount <= 100:  # "Disc" column printed without a % sign: 10 may mean 10%
+            expected.append(gross * (1 - discount / 100))
         if (gst := parse_amount(item.get("gst_rate"))) is not None:
-            expected += [x * (1 + gst / 100) for x in (gross, net)]
-        expected += [round(x) for x in expected]  # some invoices round each line to the rupee
+            factor = 1 + gst / 100
+            expected += [x * factor for x in expected] + [x / factor for x in expected]
+        # Some invoices round each line to the rupee, half up (Python's round() would go to the even rupee).
+        expected += [math.floor(x + 0.5 + 1e-9) for x in expected]
         # The printed rate may itself be rounded to paise, so allow for that across the quantity.
         allowed = float(params.get("tolerance") or 0) + abs(qty) * 0.005 + 0.01
         if any(abs(amount - x) <= allowed for x in expected):

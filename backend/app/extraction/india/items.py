@@ -91,9 +91,15 @@ def _split_numbers(cell: Cell) -> list[Cell]:
     return out
 
 
-def _number(text: str) -> float | None:
+def _number(text: str, precise: bool = False) -> float | None:
+    """The number in a cell, units dropped. `precise` keeps every decimal (quantities like 0.125 kg, rates like
+    41.1856); amounts are rounded to paise."""
     cleaned = re.sub(r"(?i)\b(?:nos?|pcs|kgs?|mtrs?|units?|ltrs?|sets?|bags?|boxes?)\b\.?", "", text)
-    return parse_amount(cleaned) if re.search(r"\d", cleaned) else None
+    if not re.search(r"\d", cleaned):
+        return None
+    if precise and (match := re.search(r"\d[\d,]*(?:\.\d+)?", cleaned)):
+        return float(match.group().replace(",", ""))
+    return parse_amount(cleaned)
 
 
 def read_items(rows: list[Row]) -> list[dict]:
@@ -136,7 +142,7 @@ def read_items(rows: list[Row]) -> list[dict]:
                     if (value := _number(cell.text.replace("%", ""))) is not None:
                         percent = "%" in cell.text or "%" in columns["discount"].text
                         item["discount_pct" if percent else "discount"] = value
-                elif (value := _number(cell.text)) is not None:
+                elif (value := _number(cell.text, precise=kind in ("qty", "rate"))) is not None:
                     item[kind] = value
             if "description" in item and not item.get("hsn"):
                 if found := _HSN_IN_TEXT.search(item["description"]):
