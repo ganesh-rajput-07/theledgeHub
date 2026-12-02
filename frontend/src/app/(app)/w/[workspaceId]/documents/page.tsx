@@ -163,8 +163,8 @@ export default function DocumentsPage() {
           <div role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <p className="font-medium">Already uploaded — kept, and flagged as a duplicate when extracted:</p>
             <ul className="mt-1 list-disc pl-5">
-              {repeats.map((line) => (
-                <li key={line}>{line}</li>
+              {repeats.map((line, index) => (
+                <li key={index}>{line}</li>
               ))}
             </ul>
           </div>
