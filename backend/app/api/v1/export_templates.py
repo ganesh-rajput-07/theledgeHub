@@ -18,18 +18,18 @@ def _found(db, organization_id: uuid.UUID, template_id: uuid.UUID) -> ExportTemp
     return template
 
 
-def _audit(db, action: str, user, template: ExportTemplate, ip: str | None) -> None:
-    audit_service.record(
-        db,
-        action,
-        user=user,
-        organization_id=template.organization_id,
-        target_type="export_template",
-        target_id=template.id,
-        ip=ip,
-        name=template.name,
-        columns=len(template.columns),
-    )
+def _audit(db, action: str, user, template: ExportTemplate | dict, ip: str | None) -> None:
+    facts = template if isinstance(template, dict) else _facts(template)
+    audit_service.record(db, action, user=user, target_type="export_template", ip=ip, **facts)
+
+
+def _facts(template: ExportTemplate) -> dict:
+    return {
+        "organization_id": template.organization_id,
+        "target_id": template.id,
+        "name": template.name,
+        "columns": len(template.columns),
+    }
 
 
 @router.get("", response_model=list[ExportTemplateRead])
@@ -74,5 +74,6 @@ def delete_export_template(
     template_id: uuid.UUID, access: OrgManagerDep, user: CurrentUser, db: DbSession, ip: ClientIP
 ):
     template = _found(db, access.organization.id, template_id)
-    _audit(db, "export_template.delete", user, template, ip)
+    facts = _facts(template)  # read before the row is gone; audited only once it really is
     service.delete(db, template)
+    _audit(db, "export_template.delete", user, facts, ip)
