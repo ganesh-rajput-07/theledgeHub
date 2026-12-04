@@ -60,3 +60,21 @@ def test_rejecting_and_re_running_keep_the_row_in_step(api):
     assert reject.status_code == 200 and _row(doc)[0].status == "rejected"
     extract(api, doc)
     assert _row(doc)[0].status == "needs_review"
+
+
+def test_a_result_that_cannot_be_saved_ends_failed_not_stuck_processing(api, monkeypatch):
+    from app.services import extraction_service
+
+    real = extraction_service.invoice_service.sync
+
+    def fails_when_saving_the_result(db, extraction, *args):
+        if extraction.status != "processing":  # start() may sync; the run's own save fails
+            raise RuntimeError("disk full")
+        return real(db, extraction, *args)
+
+    doc = upload(api, (INVOICES / "inv_05.pdf").read_bytes(), "inv_05.pdf")
+    monkeypatch.setattr(extraction_service.invoice_service, "sync", fails_when_saving_the_result)
+    result = extract(api, doc)
+    assert result["status"] == "failed" and result["error_message"] == "The result could not be saved"
+    monkeypatch.undo()
+    assert extract(api, doc)["status"] == "needs_review"  # and it can simply be run again
