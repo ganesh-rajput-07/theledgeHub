@@ -3,6 +3,7 @@
 Called wherever an extraction's values or status change (extracted, corrected, approved, rejected, failed).
 Text the reader could not turn into a number or date is stored as NULL here, never guessed."""
 
+import re
 import uuid
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -23,12 +24,20 @@ def decimal(value, places: int = 2) -> Decimal | None:
     """Exact decimal from what the reader or reviewer stored (a JSON number or text like '1,38,095.05')."""
     if value is None or value == "" or isinstance(value, bool):
         return None
-    number = value if isinstance(value, int | float) else parse_amount(value)
-    if number is None:
-        return None
     try:
-        # repr() of a float is the shortest text that reads back as that float: 0.1 -> "0.1" (not 0.1000000000000000055)
-        exact = Decimal(repr(number)) if isinstance(number, float) else Decimal(number)
+        if isinstance(value, int | float):
+            # repr() of a float is the shortest text that reads back as it: 0.1 -> "0.1" (not 0.1000000000000000055)
+            exact = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
+        else:
+            # Text is read digit by digit, never through a float: "12.345" kg keeps its third decimal.
+            match = re.search(r"\d[\d,]*(?:\.\d+)?", str(value))
+            if match is None:
+                return None
+            exact = Decimal(match.group().replace(",", ""))
+            if (parse_amount(value) or 0) < 0:
+                exact = -exact
+        if not exact.is_finite():
+            return None
         exact = exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
     except InvalidOperation:
         return None
