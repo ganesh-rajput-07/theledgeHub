@@ -7,7 +7,16 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, 
 from sqlalchemy import select
 
 from app.api.deps import ClientIP, CurrentUser, DbSession, DocumentDep, WorkspaceDep, require_manager
-from app.extraction.export import columns_for, default_columns, table, templated_xlsx, to_csv, to_json, to_xlsx
+from app.extraction.export import (
+    ExportError,
+    columns_for,
+    default_columns,
+    table,
+    templated_xlsx,
+    to_csv,
+    to_json,
+    to_xlsx,
+)
 from app.extraction.rules import CATALOG, OPERATORS_BY_TYPE, RuleConfig, RuleConfigError
 from app.models import Document, Extraction, ExtractionStatus, ProviderCredential
 from app.schemas.extraction import (
@@ -227,14 +236,17 @@ def export_extractions(
     rows = _workspace_extractions(db, access.workspace.id, ExtractionStatus.APPROVED, schema_key)
     records = [(e.document.filename, e.values, e.reviewed_at.date() if e.reviewed_at else None) for e in reversed(rows)]
     items = [e.line_items or [] for e in reversed(rows)]
-    if export_format == "json":
-        data = to_json(schema, records, items, chosen)
-    elif export_format == "csv":
-        data = to_csv(*table(schema, records, items, chosen or default_columns(schema)))
-    elif chosen:
-        data = templated_xlsx(schema, records, items, chosen)
-    else:
-        data = to_xlsx(schema, records, items)
+    try:
+        if export_format == "json":
+            data = to_json(schema, records, items, chosen)
+        elif export_format == "csv":
+            data = to_csv(*table(schema, records, items, chosen or default_columns(schema)))
+        elif chosen:
+            data = templated_xlsx(schema, records, items, chosen)
+        else:
+            data = to_xlsx(schema, records, items)
+    except ExportError as exc:  # e.g. the template names a column that no longer exists
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     audit_service.record(
         db,
         "extraction.export",
