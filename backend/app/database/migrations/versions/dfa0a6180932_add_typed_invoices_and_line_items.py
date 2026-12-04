@@ -5,6 +5,7 @@ Revises: ec4a74e0cc66
 Create Date: 2026-12-01 17:47:12.162331
 
 """
+import re
 import uuid
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -36,10 +37,14 @@ def _percent(value):
 
 
 def _date(value):
+    """As the app does: an ISO date between 1990 and 2100, else NULL."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+        return None
     try:
-        return date.fromisoformat(value) if isinstance(value, str) else None
+        parsed = date.fromisoformat(value.strip())
     except ValueError:
         return None
+    return parsed if 1990 <= parsed.year <= 2100 else None
 
 
 def _text(value, limit=None):
