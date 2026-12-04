@@ -28,7 +28,24 @@ def _checked_columns(data: ExportTemplateWrite) -> list[dict]:
         raise TemplateError(f"Unknown column(s): {', '.join(unknown)}")
     if len(set(keys)) != len(keys):
         raise TemplateError("Each column can be used once")
+    headings = [c.header.casefold() for c in data.columns]
+    if len(set(headings)) != len(headings):
+        # JSON rows are keyed by heading, so two equal headings would silently lose a column.
+        raise TemplateError("Each heading can be used once")
     return [c.model_dump() for c in data.columns]
+
+
+def _check_name(db: Session, organization_id: uuid.UUID, data: ExportTemplateWrite, exclude: uuid.UUID | None) -> None:
+    """Names are unique per organization and document type, ignoring case ("Tally" and "tally" are one)."""
+    names = db.scalars(
+        select(ExportTemplate.name).where(
+            ExportTemplate.organization_id == organization_id,
+            ExportTemplate.schema_key == data.schema_key,
+            ExportTemplate.id != exclude if exclude else True,
+        )
+    )
+    if data.name.casefold() in {name.casefold() for name in names}:
+        raise TemplateError(f"A template named '{data.name}' already exists", 409)
 
 
 def list_templates(db: Session, organization_id: uuid.UUID, schema_key: str | None = None) -> list[ExportTemplate]:
@@ -55,11 +72,13 @@ def _save(db: Session, template: ExportTemplate) -> ExportTemplate:
 
 
 def create(db: Session, organization_id: uuid.UUID, user_id: uuid.UUID, data: ExportTemplateWrite) -> ExportTemplate:
+    columns = _checked_columns(data)
+    _check_name(db, organization_id, data, None)
     template = ExportTemplate(
         organization_id=organization_id,
         schema_key=data.schema_key,
         name=data.name,
-        columns=_checked_columns(data),
+        columns=columns,
         created_by=user_id,
     )
     db.add(template)
@@ -68,6 +87,7 @@ def create(db: Session, organization_id: uuid.UUID, user_id: uuid.UUID, data: Ex
 
 def update(db: Session, template: ExportTemplate, data: ExportTemplateWrite) -> ExportTemplate:
     template.columns = _checked_columns(data)
+    _check_name(db, template.organization_id, data, template.id)
     template.name, template.schema_key = data.name, data.schema_key
     return _save(db, template)
 
