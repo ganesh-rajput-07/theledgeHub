@@ -375,9 +375,28 @@ def test_each_line_must_be_quantity_times_rate():
     assert check(qty=10, rate=450.0, gst_rate=18.0, amount=5310.0) == []  # amount column includes GST
     assert check(qty=3, rate=33.33, amount=100.0) == []  # rate printed rounded, line rounded to the rupee
     assert check(qty=None, rate=450.0, amount=4500.0) == []  # nothing to check against
+    assert check(qty=0.125, rate=4000.0, amount=500.0) == []  # 3-decimal quantity (kg) kept exactly
+    assert check(qty="12.345", rate=850.0, amount=10493.25) == []
+    assert check(qty=1, rate=100.5, amount=101.0) == []  # rounded half up, not to the even rupee
+    assert check(qty=5, rate=0.5, amount=3.0) == []
+    assert check(qty=10, rate=118.0, gst_rate=18.0, amount=1000.0) == []  # rate includes GST, amount doesn't
+    assert check(qty=10, rate=500.0, discount=10.0, amount=4500.0) == []  # "Disc" figures are per cent
     [problem] = check(qty=10, rate=450.0, amount=4850.0)  # one digit misread
     assert problem.code == "line_amount_mismatch"
     assert problem.message == "Line 1 (Cotton yarn): 10 x 450.00 = 4,500.00, but the amount reads 4,850.00"
+
+
+def test_quantities_and_rates_keep_every_printed_decimal():
+    from app.extraction.extractor import extract
+
+    text = (
+        "Description        HSN     Qty      Rate       Amount\n"
+        "Cotton yarn        5205    0.125    4,000.00   500.00\n"
+        "Viscose yarn       5510    12.345   41.1856    508.43\n"
+        "Sub Total   1,008.43\nIGST   50.42\nGrand Total   1,058.85\n"
+    )
+    _values, items = extract(INVOICE, text)
+    assert [(i["qty"], i["rate"]) for i in items] == [(0.125, 4000.0), (12.345, 41.1856)]
 
 
 def test_a_discount_column_is_read_and_never_taken_for_the_amount():

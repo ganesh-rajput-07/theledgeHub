@@ -99,6 +99,22 @@ def test_the_same_file_uploaded_again_is_reported_and_flagged_even_without_an_in
     ).items()
 
 
+def test_only_the_later_copy_is_called_uploaded_again_whatever_the_order(api):
+    pdf = make_pdf(["Delivery challan\nGoods sent for job work, no invoice number on this page."])
+    original, copy = upload(api, pdf, "original.pdf"), upload(api, pdf, "copy.pdf")
+    flagged = [i["message"] for i in extract(api, copy)["issues"] if i["code"] == "duplicate"]
+    assert flagged == []  # the original hasn't been extracted yet
+    assert [i for i in extract(api, original)["issues"] if i["code"] == "duplicate"] == []  # extracted after the copy
+    patch = {"values": {"buyer_name": "Edited later"}}
+    assert api.patch(f"/api/v1/documents/{original}/extraction", json=patch).status_code == 200
+    assert [
+        i for i in api.get(f"/api/v1/documents/{original}/extraction").json()["issues"] if i["code"] == "duplicate"
+    ] == []
+    assert api.patch(f"/api/v1/documents/{copy}/extraction", json=patch).status_code == 200
+    issues = api.get(f"/api/v1/documents/{copy}/extraction").json()["issues"]
+    assert [i["message"] for i in issues if i["code"] == "duplicate"] == ["Same file as original.pdf, uploaded again"]
+
+
 def test_a_photo_sent_twice_is_the_same_file_and_other_firms_never_match(api, make_tenant):
     with fitz.open(stream=make_invoice_pdf(1)[0], filetype="pdf") as d:
         png = d[0].get_pixmap(dpi=100).tobytes("png")
