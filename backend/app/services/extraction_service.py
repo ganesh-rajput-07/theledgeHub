@@ -67,7 +67,7 @@ def start(db: Session, document: Document, schema_key: str) -> Extraction:
         raise ExtractionBusyError("Extraction is already running for this document")
     extraction.schema_key = schema_key
     extraction.status = ExtractionStatus.PROCESSING
-    extraction.values, extraction.issues = {}, []
+    extraction.values, extraction.issues, extraction.line_items = {}, [], []  # nothing of the last run carries over
     extraction.duplicate_key = extraction.model = extraction.error_message = None
     extraction.reviewed_by = extraction.reviewed_at = None
     _sync_invoice(db, extraction)
@@ -227,12 +227,23 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
         if extraction is None:
             return
         extraction.status, extraction.error_message = ExtractionStatus.FAILED, "Extraction crashed unexpectedly"
-    _record_run(db, extraction, schema, org_id)
-    _sync_invoice(db, extraction)
     try:
+        _record_run(db, extraction, schema, org_id)
+        _sync_invoice(db, extraction)
         db.commit()
     except (StaleDataError, IntegrityError):  # the document was deleted while this ran
         db.rollback()
+    except Exception:
+        # Never leave the extraction "processing" because saving its result failed: record the failure instead.
+        log.exception("Saving extraction %s failed", extraction_id)
+        db.rollback()
+        extraction = db.get(Extraction, extraction_id)
+        if extraction is not None:
+            extraction.status, extraction.error_message = ExtractionStatus.FAILED, "The result could not be saved"
+            try:
+                db.commit()
+            except (StaleDataError, IntegrityError):
+                db.rollback()
 
 
 def _record_run(db: Session, extraction: Extraction, schema: DocumentSchema, org_id: uuid.UUID) -> None:
