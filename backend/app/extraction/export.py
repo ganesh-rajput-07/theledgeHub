@@ -4,6 +4,7 @@ columns, order and headings). A template with any line-item column gives one row
 import csv
 import io
 import json
+import math
 from dataclasses import dataclass
 from datetime import date
 
@@ -14,6 +15,10 @@ from openpyxl.utils import get_column_letter
 from app.extraction.schema import DocumentSchema
 
 ITEM_PREFIX = "item."
+
+
+class ExportError(Exception):
+    """The export can't be made as asked (e.g. a saved template names a column that no longer exists)."""
 
 
 @dataclass(frozen=True)
@@ -61,9 +66,13 @@ def _cell(column: Column, value):
             return value
     if column.type in ("amount", "number", "percent") and isinstance(value, str):
         try:
-            return float(value.replace(",", ""))
+            number = float(value.replace(",", ""))
         except ValueError:
             return value
+        # float() also accepts "nan", "inf" and "1_000": keep such text as text rather than an invalid number.
+        return number if math.isfinite(number) and "_" not in value else value
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
     return value
 
 
@@ -72,6 +81,10 @@ def table(
 ) -> tuple[list[Column], list[list]]:
     """(columns, records) for the chosen (key, heading) pairs. `rows` are (source filename, values, approval date)."""
     catalog = {c.key: c for c in columns_for(schema)}
+    if missing := [key for key, _ in chosen if key not in catalog]:
+        raise ExportError(
+            f"This template uses column(s) that no longer exist ({', '.join(missing)}). Edit the template and save it."
+        )
     columns = [Column(key, heading, catalog[key].type, catalog[key].level) for key, heading in chosen]
     per_line = any(c.level == "item" for c in columns)
     records = []
@@ -130,7 +143,7 @@ def to_json(
     else:
         columns, records = table(schema, rows, items, chosen)
         out = [{c.label: _json_value(v) for c, v in zip(columns, record, strict=True)} for record in records]
-    return json.dumps(out, ensure_ascii=False, indent=2).encode()
+    return json.dumps(out, ensure_ascii=False, indent=2, allow_nan=False).encode()
 
 
 def templated_xlsx(schema: DocumentSchema, rows: list[tuple], items: list[list[dict]], chosen) -> bytes:
@@ -139,6 +152,7 @@ def templated_xlsx(schema: DocumentSchema, rows: list[tuple], items: list[list[d
     sheet = book.active
     sheet.title = schema.name[:31]
     sheet.append([c.label for c in columns])
+    _plain(sheet)  # headings are typed by admins but opened by everyone: "=..." must never become a formula
     for cell in sheet[1]:
         cell.font = Font(bold=True)
     for record in records:

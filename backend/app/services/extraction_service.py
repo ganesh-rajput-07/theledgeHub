@@ -4,7 +4,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
@@ -152,7 +152,19 @@ def refresh_issues(
     ):
         issues.append(Issue("duplicate", f"Looks like a duplicate of {twin}", None, severity))
     elif document.checksum and (
-        twin := db.scalar(others.where(Document.checksum == document.checksum, Document.id != document.id))
+        # Only an earlier upload makes this one "uploaded again" (the original is never flagged), and a copy whose
+        # extraction failed doesn't count.
+        twin := db.scalar(
+            others.where(
+                Document.checksum == document.checksum,
+                Document.id != document.id,
+                Extraction.status != ExtractionStatus.FAILED,
+                or_(
+                    Document.created_at < document.created_at,
+                    and_(Document.created_at == document.created_at, Document.id < document.id),
+                ),
+            )
+        )
     ):
         issues.append(Issue("duplicate", f"Same file as {twin}, uploaded again", None, severity))
     extraction.issues = [asdict(issue) for issue in issues]

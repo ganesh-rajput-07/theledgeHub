@@ -42,6 +42,8 @@ function Editor({
     setColumns(next);
   };
   const perLine = draft.columns.some((c) => byKey[c.key]?.level === "item");
+  const headings = draft.columns.map((c) => c.header.trim().toLowerCase());
+  const repeated = headings.filter((h, i) => h && headings.indexOf(h) !== i);
 
   return (
     <Card className="space-y-4 p-4">
@@ -131,11 +133,19 @@ function Editor({
           </Select>
         )}
       </div>
+      {repeated.length > 0 && (
+        <p className="text-sm text-red-600">Each heading can be used once: “{repeated[0]}” is repeated.</p>
+      )}
       <div className="flex gap-2">
         <Button
           onClick={onSave}
           loading={saving}
-          disabled={!draft.name.trim() || !draft.columns.length || draft.columns.some((c) => !c.header.trim())}
+          disabled={
+            !draft.name.trim() ||
+            !draft.columns.length ||
+            draft.columns.some((c) => !c.header.trim()) ||
+            repeated.length > 0
+          }
         >
           Save template
         </Button>
