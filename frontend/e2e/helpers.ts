@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from "@playwright/test";
+// Each spec reads its own generated invoices: the duplicate rule (rightly) blocks approving one invoice twice in an organization.
 import fs from "node:fs";
 import path from "node:path";
 
