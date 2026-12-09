@@ -13,6 +13,10 @@ Project blueprint: [`docs/`](docs/).
 ./setup.sh --no-frontend # skip the Next.js frontend
 ```
 
+Windows (PowerShell, needs Docker Desktop and Node 20+): `.\setup.ps1` (`-NoDb`, `-NoModel`, `-NoFrontend`) and
+`.\run.ps1` (`api`, `web`, `docker`) are the same scripts. If scripts are blocked, run
+`powershell -ExecutionPolicy Bypass -File .\setup.ps1`.
+
 Run the API:
 
 ```bash
