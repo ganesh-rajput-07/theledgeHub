@@ -11,7 +11,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Topic | Vision documents | What we decided / built | Recommendation |
 | --- | --- | --- | --- |
 | Extraction engine | "OCR + LLM extraction" as the core | Rules-first, no AI needed; an LLM (BYOK) only fills gaps | Keep rules-first; it matches the "no AI dependence" goal and costs nothing per page. Keep the LLM as one provider behind the provider interface |
-| Money storage | `NUMERIC(18,2)`, never floats | Amounts live in a JSONB `values` blob as JSON numbers (floats) | Fix with the typed `invoices` table (item 7 below) |
+| Money storage | `NUMERIC(18,2)`, never floats | Done: typed `invoices` table with `NUMERIC(18,2)`; JSONB `values` stays the reviewer's working copy | ✅ Built (item 7) |
 | Pricing | ₹499 / ₹1,499 / ₹2,999 | Research suggested ₹999 / ₹2,499 / ₹4,499 per computer (CA firms, desktop) | Different audiences: test both with real customers |
 | Product shape | Web SaaS document platform | Offline desktop app + licence server for CA firms | Same engine serves both; choose the first sales channel from customer interviews |
 
@@ -35,13 +35,13 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Editable fields, corrections | ✅ | Every correction in the audit log (old → new) |
 | Highlight uncertain values | ✅ | Amber outline + “Please check” |
 | Validation: required, GSTIN, arithmetic | ✅ | Plus round-off, GST type/split, item rates, items vs taxable value, date, client GSTIN, large amount, custom rules |
-| Quantity × unit price = line amount | ☐ | Line items are read; this check is not written yet |
+| Quantity × unit price = line amount | ✅ | Every line: qty × rate, less a discount (₹ or %), tax-inclusive amounts accepted. Caught 221/221 one-digit misreads worth ₹2 or more; 0 false alarms on 147 invoices (100 generated, 47 real) |
 | Vendor profiles / GSTIN matching | ✅ | Vendors page: every supplier by GSTIN with invoice count, approved total, last invoice and its invoices; vendor memory learns each layout from approvals (real repeat-vendor invoices 86% → 89%); managers can forget a vendor's memory |
 | Vendor aliases | ✅ | Every printed name a GSTIN appeared under is listed; a manager can set the name used on future invoices |
 | Duplicate detection: invoice identity | ✅ | Vendor GSTIN + invoice number, per organization |
-| Duplicate detection: file hash, similarity | ☐ | |
+| Duplicate detection: file hash, similarity | ◐ | Same file (SHA-256 of the uploaded bytes, photos included) reported at upload and flagged on extraction, per organization; no similarity matching |
 | Export: Excel | ✅ | Approved only, typed cells, line-items sheet, formula-injection safe |
-| Export: CSV, JSON, column order, saved templates | ☐ | |
+| Export: CSV, JSON, column order, saved templates | ✅ | Export page: Excel, CSV (UTF-8, formula-safe) or JSON; saved column templates per organization (columns, order, own headings; a line-item column gives one row per line) |
 | Audit: upload, edit, approve, export | ✅ | Settings → Activity |
 | Approve | ✅ | Explicit status transition, blocked by errors |
 | Reject | ✅ | With a reason; never exported; editing reopens it |
@@ -64,11 +64,11 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | `review_events` / `approval_events` | ✅ | `extraction_events`: extracted, corrected (old → new), approved, rejected (reason); History panel on the review screen |
 | `validation_results` | ◐ | Issues stored as JSON on the extraction |
 | `vendors`, `vendor_aliases` | ◐ | Derived from extractions + `vendor_templates` (memory and chosen name) per vendor GSTIN; no separate table |
-| `invoices` (typed, NUMERIC money) | ☐ | |
-| `invoice_line_items` | ◐ | JSONB `line_items` on the extraction |
-| `invoice_taxes` | ◐ | CGST/SGST/IGST fields on the extraction |
-| `duplicate_matches` | ◐ | Duplicate key on the extraction |
-| `export_templates`, `export_jobs` | ☐ | Export is synchronous |
+| `invoices` (typed, NUMERIC money) | ✅ | One row per invoice extraction, rewritten on every run, correction, approval and reject; existing extractions backfilled; vendor totals summed in SQL |
+| `invoice_line_items` | ✅ | Typed lines: qty NUMERIC(18,3), rate (18,4), GST % and discount % (5,2), amounts (18,2); HSN indexed |
+| `invoice_taxes` | ◐ | CGST/SGST/IGST as NUMERIC columns on `invoices`; no separate table |
+| `duplicate_matches` | ◐ | Duplicate key on the extraction + indexed file checksum on the document |
+| `export_templates`, `export_jobs` | ◐ | `export_templates` per organization; export is synchronous (no jobs) |
 | `document_tags`, `document_entities` | ☐ | |
 | `workflow_definitions`, `workflow_runs` | ☐ | |
 | `usage_events` | ☐ | |
@@ -82,7 +82,7 @@ Status: ✅ built · ◐ partly built · ☐ not built
 | Multi-stage approval, reviewer assignment | ☐ | |
 | Comments, notes, mentions | ☐ | |
 | Email inbox | ☐ | |
-| Saved export templates | ☐ | |
+| Saved export templates | ✅ | Export page; owners/admins edit, everyone uses |
 | Vendor history | ✅ | Vendors page lists each supplier's invoices with date, status and total |
 | Monthly processing reports, reminders | ☐ | |
 | Questions across documents with page citations | ✅ | Research page |

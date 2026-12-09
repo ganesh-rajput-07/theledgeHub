@@ -11,11 +11,11 @@ from app.models import Conversation, Document, ProviderCredential
 from app.rag.embeddings import get_embedding_provider
 from app.rag.retriever import retrieve
 from app.schemas.chat import ConversationCreate, ConversationRead
-from app.schemas.document import DocumentRead, DocumentUploadResponse
+from app.schemas.document import DocumentRead, DocumentUploadResponse, SameFile
 from app.schemas.organization import WorkspaceRead
 from app.schemas.search import SearchRequest, SearchResponse, SearchResult
 from app.services import audit_service
-from app.services.document_service import UploadError, create_document, validate_upload
+from app.services.document_service import UploadError, create_document, same_file, validate_upload
 from app.services.organization_service import delete_workspace
 from app.tasks.ingestion_tasks import process_job_inline
 
@@ -89,11 +89,18 @@ def upload_document(
     job = enqueue(db, document)
     if get_settings().ingestion_mode == "inline":
         background_tasks.add_task(process_job_inline, job.id)
+    # Uploaded anyway (a re-upload can be deliberate); the response says so, and extraction flags it as a duplicate.
+    twin = same_file(db, document, access.workspace.organization_id)
     return DocumentUploadResponse(
         document_id=document.id,
         filename=document.filename,
         status=document.status,
-        message="Document uploaded successfully",
+        message=f"Same file as {twin.filename}, already uploaded" if twin else "Document uploaded successfully",
+        duplicate_of=SameFile(
+            document_id=twin.id, filename=twin.filename, workspace_id=twin.workspace_id, created_at=twin.created_at
+        )
+        if twin
+        else None,
     )
 
 

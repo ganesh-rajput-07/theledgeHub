@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.documents.pdf_tools import IMAGE_TYPES, PdfToolError, image_to_pdf
-from app.models import Document
+from app.models import Document, Workspace
 
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -37,6 +38,8 @@ class ValidatedFile:
     mime_type: str
     data: bytes
     origin: dict | None = None  # where the stored file came from, when it isn't the upload itself
+    # SHA-256 of the bytes the user uploaded (for a photo, the photo itself: its PDF conversion differs every time).
+    checksum: str | None = None
 
 
 def _read_limited(stream: BinaryIO, max_bytes: int) -> bytes:
@@ -85,7 +88,8 @@ def validate_upload(filename: str | None, stream: BinaryIO) -> ValidatedFile:
         except PdfToolError as exc:
             raise UploadError(str(exc), 415) from exc
         name = f"{Path(safe_name).stem[:250]}.pdf"
-        return ValidatedFile(name, ".pdf", PDF_MIME, pdf, {"operation": "photo", "converted_from": safe_name})
+        origin = {"operation": "photo", "converted_from": safe_name}
+        return ValidatedFile(name, ".pdf", PDF_MIME, pdf, origin, hashlib.sha256(data).hexdigest())
     return ValidatedFile(safe_name, extension, ALLOWED_TYPES[extension], data)
 
 
@@ -107,7 +111,7 @@ def create_document(
         storage_path=str(path),
         mime_type=file.mime_type,
         file_size=len(file.data),
-        checksum=hashlib.sha256(file.data).hexdigest(),
+        checksum=file.checksum or hashlib.sha256(file.data).hexdigest(),
         origin=file.origin,
     )
     db.add(document)
@@ -117,6 +121,23 @@ def create_document(
         path.unlink(missing_ok=True)
         raise
     return document
+
+
+def same_file(db: Session, document: Document, organization_id: uuid.UUID) -> Document | None:
+    """The earliest other document in the organization with exactly the same uploaded bytes."""
+    if not document.checksum:
+        return None
+    return db.scalar(
+        select(Document)
+        .join(Workspace, Workspace.id == Document.workspace_id)
+        .where(
+            Workspace.organization_id == organization_id,
+            Document.checksum == document.checksum,
+            Document.id != document.id,
+        )
+        .order_by(Document.created_at)
+        .limit(1)
+    )
 
 
 def delete_document(db: Session, document: Document) -> None:

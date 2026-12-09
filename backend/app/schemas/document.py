@@ -5,11 +5,21 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class SameFile(BaseModel):
+    """An earlier upload of exactly the same file in this organization."""
+
+    document_id: uuid.UUID
+    filename: str
+    workspace_id: uuid.UUID
+    created_at: datetime
+
+
 class DocumentUploadResponse(BaseModel):
     document_id: uuid.UUID
     filename: str
     status: str
     message: str
+    duplicate_of: SameFile | None = None
 
 
 class DocumentRead(BaseModel):

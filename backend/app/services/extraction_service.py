@@ -4,7 +4,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
@@ -27,6 +27,7 @@ from app.models import (
     VendorTemplate,
     Workspace,
 )
+from app.services import invoice_service
 
 log = logging.getLogger("knowledgehub.extraction")
 STALE_AFTER = timedelta(minutes=10)  # a run "processing" longer than this lost its process and may be restarted
@@ -48,6 +49,14 @@ def organization_id(db: Session, document: Document) -> uuid.UUID:
     return db.get(Workspace, document.workspace_id).organization_id
 
 
+def _sync_invoice(db: Session, extraction: Extraction) -> None:
+    """Rewrite the typed invoice row (exact NUMERIC money) from the extraction; call before every commit that
+    changes an extraction's values or status."""
+    document = db.get(Document, extraction.document_id)
+    workspace = db.get(Workspace, document.workspace_id)
+    invoice_service.sync(db, extraction, workspace.id, workspace.organization_id)
+
+
 def start(db: Session, document: Document, schema_key: str) -> Extraction:
     """Create or reset the document's extraction and mark it processing."""
     extraction = db.scalar(select(Extraction).where(Extraction.document_id == document.id))
@@ -58,9 +67,10 @@ def start(db: Session, document: Document, schema_key: str) -> Extraction:
         raise ExtractionBusyError("Extraction is already running for this document")
     extraction.schema_key = schema_key
     extraction.status = ExtractionStatus.PROCESSING
-    extraction.values, extraction.issues = {}, []
+    extraction.values, extraction.issues, extraction.line_items = {}, [], []  # nothing of the last run carries over
     extraction.duplicate_key = extraction.model = extraction.error_message = None
     extraction.reviewed_by = extraction.reviewed_at = None
+    _sync_invoice(db, extraction)
     db.commit()
     return extraction
 
@@ -112,29 +122,51 @@ def refresh_issues(
     config: RuleConfig | None = None,
 ) -> None:
     """Re-run validation and the duplicate check with the workspace's rules; call after every change to `values`."""
+    document = db.get(Document, extraction.document_id)
     if config is None:
-        document = db.get(Document, extraction.document_id)
         config = rule_config(db, document.workspace_id, schema.key)
     issues = validate(schema, extraction.values, config, items=extraction.line_items)
     extraction.duplicate_key = schema.duplicate_key(extraction.values)
     duplicate_rule = config.builtin.get("duplicate")
-    if extraction.duplicate_key and (duplicate_rule is None or duplicate_rule.enabled):
-        twin = db.scalar(
-            select(Document.filename)
-            .select_from(Extraction)
-            .join(Document, Document.id == Extraction.document_id)
-            .join(Workspace, Workspace.id == Document.workspace_id)
-            .where(
-                Workspace.organization_id == org_id,
-                Extraction.schema_key == extraction.schema_key,
-                Extraction.duplicate_key == extraction.duplicate_key,
-                Extraction.id != extraction.id,
-            )
-            .limit(1)
+    if duplicate_rule is not None and not duplicate_rule.enabled:
+        extraction.issues = [asdict(issue) for issue in issues]
+        return
+    severity = duplicate_rule.severity if duplicate_rule else "error"
+    # Compared with the organization's other extractions: the same vendor GSTIN + invoice number, or else exactly
+    # the same file uploaded again (caught even when the invoice number could not be read).
+    others = (
+        select(Document.filename)
+        .select_from(Extraction)
+        .join(Document, Document.id == Extraction.document_id)
+        .join(Workspace, Workspace.id == Document.workspace_id)
+        .where(
+            Workspace.organization_id == org_id,
+            Extraction.schema_key == extraction.schema_key,
+            Extraction.id != extraction.id,
         )
-        if twin:
-            severity = duplicate_rule.severity if duplicate_rule else "error"
-            issues.append(Issue("duplicate", f"Looks like a duplicate of {twin}", None, severity))
+        .order_by(Document.created_at)
+        .limit(1)
+    )
+    if extraction.duplicate_key and (
+        twin := db.scalar(others.where(Extraction.duplicate_key == extraction.duplicate_key))
+    ):
+        issues.append(Issue("duplicate", f"Looks like a duplicate of {twin}", None, severity))
+    elif document.checksum and (
+        # Only an earlier upload makes this one "uploaded again" (the original is never flagged), and a copy whose
+        # extraction failed doesn't count.
+        twin := db.scalar(
+            others.where(
+                Document.checksum == document.checksum,
+                Document.id != document.id,
+                Extraction.status != ExtractionStatus.FAILED,
+                or_(
+                    Document.created_at < document.created_at,
+                    and_(Document.created_at == document.created_at, Document.id < document.id),
+                ),
+            )
+        )
+    ):
+        issues.append(Issue("duplicate", f"Same file as {twin}, uploaded again", None, severity))
     extraction.issues = [asdict(issue) for issue in issues]
 
 
@@ -195,11 +227,23 @@ def run(db: Session, extraction_id: uuid.UUID, credential_id: uuid.UUID | None, 
         if extraction is None:
             return
         extraction.status, extraction.error_message = ExtractionStatus.FAILED, "Extraction crashed unexpectedly"
-    _record_run(db, extraction, schema, org_id)
     try:
+        _record_run(db, extraction, schema, org_id)
+        _sync_invoice(db, extraction)
         db.commit()
     except (StaleDataError, IntegrityError):  # the document was deleted while this ran
         db.rollback()
+    except Exception:
+        # Never leave the extraction "processing" because saving its result failed: record the failure instead.
+        log.exception("Saving extraction %s failed", extraction_id)
+        db.rollback()
+        extraction = db.get(Extraction, extraction_id)
+        if extraction is not None:
+            extraction.status, extraction.error_message = ExtractionStatus.FAILED, "The result could not be saved"
+            try:
+                db.commit()
+            except (StaleDataError, IntegrityError):
+                db.rollback()
 
 
 def _record_run(db: Session, extraction: Extraction, schema: DocumentSchema, org_id: uuid.UUID) -> None:
@@ -290,6 +334,7 @@ def update_values(
     extraction.status = ExtractionStatus.NEEDS_REVIEW
     extraction.reviewed_by = extraction.reviewed_at = None
     refresh_issues(db, extraction, schema, organization_id(db, document))
+    _sync_invoice(db, extraction)
     db.commit()
 
 
@@ -302,6 +347,7 @@ def approve(db: Session, extraction: Extraction, user: User) -> None:
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
     learn_vendor(db, extraction)
     record_event(db, extraction, "approved", user)
+    _sync_invoice(db, extraction)
     db.commit()
 
 
@@ -313,6 +359,7 @@ def reject(db: Session, extraction: Extraction, user: User, reason: str) -> None
     extraction.status = ExtractionStatus.REJECTED
     extraction.reviewed_by, extraction.reviewed_at = user.id, datetime.now(UTC)
     record_event(db, extraction, "rejected", user, note=reason.strip()[:500])
+    _sync_invoice(db, extraction)
     db.commit()
 
 

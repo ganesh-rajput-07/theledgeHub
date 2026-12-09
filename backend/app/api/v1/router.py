@@ -5,6 +5,7 @@ from app.api.v1 import (
     conversations,
     document_tools,
     documents,
+    export_templates,
     extractions,
     licence,
     organizations,
@@ -24,3 +25,4 @@ api_router.include_router(extractions.router)
 api_router.include_router(providers.router)
 api_router.include_router(conversations.router)
 api_router.include_router(vendors.router)
+api_router.include_router(export_templates.router)

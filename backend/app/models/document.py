@@ -28,7 +28,8 @@ class Document(Base):
     storage_path: Mapped[str] = mapped_column(Text, nullable=False)
     mime_type: Mapped[str | None] = mapped_column(Text)
     file_size: Mapped[int | None] = mapped_column(BigInteger)
-    checksum: Mapped[str | None] = mapped_column(String(64))
+    # SHA-256 of the uploaded bytes; equal checksums in an organization mean the same file was uploaded twice.
+    checksum: Mapped[str | None] = mapped_column(String(64), index=True)
     status: Mapped[str] = mapped_column(String(30), default=DocumentStatus.PENDING, nullable=False)
     page_count: Mapped[int | None] = mapped_column(Integer)
     # How the file came to be when it isn't a plain upload: a converted photo, or the result of merge / split /
