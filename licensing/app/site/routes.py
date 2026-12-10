@@ -3,6 +3,7 @@
 import uuid
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -71,7 +72,7 @@ async def checked(request: Request, me: Me = Depends(me_required)) -> Me:
 
 
 def render(request: Request, name: str, me: Me | None, db: Session, status_code: int = 200, **values):
-    flash = request.cookies.get(FLASH)
+    flash = unquote(request.cookies.get(FLASH) or "") or None
     config = services.settings(db)
     response = templates.TemplateResponse(
         request,
@@ -97,7 +98,7 @@ def go(url: str, message: str | None = None) -> RedirectResponse:
     response = RedirectResponse(url, status_code=303)
     if message:
         response.set_cookie(
-            FLASH, message, max_age=30, httponly=True, samesite="lax", secure=get_settings().cookie_secure
+            FLASH, quote(message), max_age=30, httponly=True, samesite="lax", secure=get_settings().cookie_secure
         )
     return response
 
