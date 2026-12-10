@@ -3,7 +3,19 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -82,6 +94,8 @@ class Firm(Base):
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     blocked_reason: Mapped[str] = mapped_column(String(255), default="")
     requested_plan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
+    # Days the master computer may work without reaching this server; None = the global setting.
+    offline_days: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created()
 
     subscription: Mapped["Subscription | None"] = relationship(back_populates="firm", uselist=False, lazy="joined")
@@ -121,8 +135,10 @@ class Payment(Base):
     utr: Mapped[str] = mapped_column(String(60), default="")  # bank / UPI transaction reference
     paid_on: Mapped[date] = mapped_column(Date)
     periods: Mapped[int] = mapped_column(Integer, default=1)
-    covers_from: Mapped[date] = mapped_column(Date)
-    covers_to: Mapped[date] = mapped_column(Date)
+    # Filled in when the payment's renewal key is redeemed: the period starts then, not when the money arrives.
+    covers_from: Mapped[date | None] = mapped_column(Date)
+    covers_to: Mapped[date | None] = mapped_column(Date)
+    form_token: Mapped[str | None] = mapped_column(String(64), unique=True)  # stops a refreshed form paying twice
     note: Mapped[str] = mapped_column(Text, default="")
     recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
@@ -132,7 +148,11 @@ class Payment(Base):
 
 
 class Computer(Base):
-    """A computer the desktop app was activated on (filled by the app login API)."""
+    """A firm's master computer: holds the office licence and serves the app to the office's other PCs.
+
+    It proves who it is with its own Ed25519 device key (created on that computer, private half never leaves it):
+    every check-in and key redemption is signed, with an increasing counter so a recorded request can't be replayed.
+    """
 
     __tablename__ = "computers"
     __table_args__ = (UniqueConstraint("firm_id", "machine_hash"),)
@@ -143,8 +163,54 @@ class Computer(Base):
     name: Mapped[str] = mapped_column(String(120), default="")
     app_version: Mapped[str] = mapped_column(String(40), default="")
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
+    blocked_reason: Mapped[str] = mapped_column(String(255), default="")
+    device_key: Mapped[str | None] = mapped_column(String(64))  # base64url raw Ed25519 public key
+    checkin_seq: Mapped[int] = mapped_column(BigInteger, default=0)  # last accepted counter (anti-replay)
+    last_checkin_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    offline_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # of the last licence issued
+    devices: Mapped[list] = mapped_column(JSON, default=list)  # office PCs paired to it, as last reported
+    last_backup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen: Mapped[datetime] = _created()
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    firm: Mapped[Firm] = relationship(lazy="joined")
+
+
+class RenewalKey(Base):
+    """A single-use key, made only from a recorded payment, that the firm enters to start the paid period.
+
+    Only a SHA-256 of the key is stored: the key itself is shown once to the admin, so a copy of this database
+    can't be used to renew anything. Keys are ~100 random bits, so the hash can't be reversed by guessing.
+    """
+
+    __tablename__ = "renewal_keys"
+
+    id: Mapped[uuid.UUID] = _id()
+    firm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("firms.id", ondelete="CASCADE"), index=True)
+    payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("payments.id", ondelete="CASCADE"), index=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    hint: Mapped[str] = mapped_column(String(8))  # last characters, to recognise a key when the customer calls
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plans.id"))
+    price_paise: Mapped[int] = mapped_column(Integer)  # per period, excl. GST, as sold
+    computers: Mapped[int] = mapped_column(Integer)
+    periods: Mapped[int] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by_computer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("computers.id", ondelete="SET NULL"))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_reason: Mapped[str] = mapped_column(String(255), default="")
+
+    plan: Mapped[Plan] = relationship(lazy="joined")
+    payment: Mapped[Payment] = relationship(lazy="joined")
+
+    def status(self, now: datetime) -> str:
+        if self.revoked_at:
+            return "revoked"
+        if self.used_at:
+            return "used"
+        return "expired" if now >= self.expires_at else "unused"
 
 
 class Setting(Base):
