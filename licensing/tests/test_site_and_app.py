@@ -1,12 +1,11 @@
 import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
-import jwt
 import pytest
 from sqlalchemy import select
 
-from app import lease, money, services
+from app import money, services
 from app.config import get_settings
 from app.models import Computer, CustomerUser, Firm, PaymentClaim, Plan
 
@@ -63,17 +62,18 @@ def csrf(client):
     return re.search(r'name="csrf" value="([^"]+)"', client.get("/account").text).group(1)
 
 
-def activate(db, admin, email="shah@example.com", plan_code="team", computers=None, ends_on=None):
+def payment_key(db, admin, email="shah@example.com", plan_code="team", computers=None, periods=1) -> str:
+    """Record a payment for the firm of `email` the way the admin does; returns the renewal key it makes."""
     user = db.scalar(select(CustomerUser).where(CustomerUser.email == email))
     firm = db.get(Firm, user.firm_id)
     plan = db.scalar(select(Plan).where(Plan.code == plan_code))
-    services.record_payment(
+    _payment, key = services.record_payment(
         db,
         admin,
         firm,
         plan=plan,
         computers=computers or plan.computers_included,
-        periods=1,
+        periods=periods,
         amount_paise=294882,
         method="upi",
         utr="UTR1",
@@ -81,24 +81,21 @@ def activate(db, admin, email="shah@example.com", plan_code="team", computers=No
         note="",
         ip=None,
     )
+    return key
+
+
+def activate(db, admin, email="shah@example.com", plan_code="team", computers=None, ends_on=None):
+    """Pay and redeem the key straight away (as if entered in the app): the firm is active."""
+    key = payment_key(db, admin, email, plan_code, computers)
+    user = db.scalar(select(CustomerUser).where(CustomerUser.email == email))
+    firm = db.get(Firm, user.firm_id)
+    services.redeem_key(db, services.find_key(db, key), firm, None)
+    db.commit()
     if ends_on:
         db.refresh(firm)
         firm.subscription.ends_on = ends_on
         db.commit()
     return firm
-
-
-def app_login(client, email="shah@example.com", password=PASSWORD, machine=MACHINE, version="1.0.0", name="PC-1"):
-    return client.post(
-        "/api/app/v1/login",
-        json={
-            "email": email,
-            "password": password,
-            "machine_id": machine,
-            "machine_name": name,
-            "app_version": version,
-        },
-    )
 
 
 # ------------------------------------------------------------------ public website
@@ -218,9 +215,15 @@ def test_payment_claim_flow(client, plans, db, admin):
             "claim_id": str(claim.id),
         },
     )
-    assert response.status_code == 303
+    assert response.status_code == 200 and "shown only this once" in response.text
+    key = re.search(r"KH-[0-9A-Z]{5}(?:-[0-9A-Z]{5}){3}", response.text).group(0)
     db.refresh(claim)
     assert claim.status == "confirmed"
+    # Paid, but nothing starts until the key is entered in the app.
+    assert "Pending payment" in client.get("/account").text
+    db.refresh(firm)
+    services.redeem_key(db, services.find_key(db, key), firm, None)
+    db.commit()
 
     page = client.get("/account").text
     assert "Active" in page and "installer will be available here soon" in page
@@ -241,9 +244,13 @@ def test_payment_claim_validation(client, plans):
     assert client.post("/account/paid", data=base | {"amount": "0"}).status_code == 400
 
 
-def test_download_hidden_when_not_paid(client, plans, db, admin):
+def test_download_shown_before_payment_but_hidden_when_blocked(client, plans, db, admin):
     services.save_settings(db, admin, {"download_url": "https://downloads.example/setup.exe"}, None)
     register(client)
+    page = client.get("/account").text
+    assert "downloads.example" in page and "renewal key" in page  # install, then enter the key from the payment
+    firm = db.scalar(select(Firm))
+    services.set_blocked(db, admin, firm, True, "shared licence", None)
     assert "downloads.example" not in client.get("/account").text
 
 
@@ -305,126 +312,6 @@ def test_self_service_computer_removal_is_limited(client, plans, db, admin):
     client.post(f"/account/computers/{ids[1]}/remove", data={"csrf": token})
     db.expire_all()
     assert db.get(Computer, ids[0]) is None and db.get(Computer, ids[1]) is not None
-
-
-# ------------------------------------------------------------------ desktop app login API
-
-
-def test_app_login_requires_active_subscription(client, plans, public_key):
-    register(client)
-    response = app_login(client)
-    assert response.status_code == 402 and response.json()["code"] == "no_subscription"
-    assert "https://licence.example/account" in response.json()["message"]
-
-
-def test_app_login_issues_verifiable_lease(client, plans, db, admin, public_key):
-    register(client)
-    activate(db, admin)
-    response = app_login(client)
-    assert response.status_code == 200, response.text
-    body = response.json()
-    claims = lease.verify(body["lease"], public_key, lease.machine_hash(MACHINE))
-    assert claims["firm"]["name"] == "Shah & Associates" and claims["plan"]["code"] == "team"
-    assert claims["exp"] - claims["iat"] == 24 * 3600 and claims["ttl"] == 24 * 3600
-    assert body["subscription"]["status"] == "active" and body["user"]["role"] == "owner"
-    computer = db.scalar(select(Computer))
-    assert (computer.name, computer.app_version) == ("PC-1", "1.0.0")
-    assert computer.machine_hash != MACHINE  # only a hash is stored
-    assert client.get("/api/app/v1/public-key").text == public_key
-
-
-def test_lease_rejects_tampering_and_other_computers(client, plans, db, admin, public_key):
-    register(client)
-    activate(db, admin)
-    token = app_login(client).json()["lease"]
-    with pytest.raises(jwt.InvalidTokenError):
-        lease.verify(token, public_key, lease.machine_hash("another-machine-id-123"))
-    header, payload, signature = token.split(".")
-    forged = jwt.utils.base64url_encode(jwt.utils.base64url_decode(payload).replace(b'"team"', b'"firm"')).decode()
-    with pytest.raises(jwt.InvalidTokenError):
-        lease.verify(f"{header}.{forged}.{signature}", public_key, lease.machine_hash(MACHINE))
-
-
-def test_lease_ends_with_the_subscription(client, plans, db, admin, public_key):
-    register(client)
-    activate(db, admin, ends_on=money.today())
-    claims = lease.verify(app_login(client).json()["lease"], public_key, lease.machine_hash(MACHINE))
-    midnight = lease.access_ends_at(money.today(), 0)
-    assert claims["exp"] == int(midnight.timestamp())
-    assert claims["exp"] <= int((datetime.now(UTC) + timedelta(hours=24)).timestamp())
-
-
-def test_computer_limit(client, plans, db, admin, public_key):
-    register(client)
-    activate(db, admin)  # team: 2 computers
-    assert app_login(client, machine="machine-one-1234567").status_code == 200
-    assert app_login(client, machine="machine-two-1234567").status_code == 200
-    third = app_login(client, machine="machine-three-123456")
-    assert third.status_code == 403 and third.json()["code"] == "computer_limit"
-    assert app_login(client, machine="machine-one-1234567").status_code == 200  # known computer still fine
-    assert len(db.scalars(select(Computer)).all()) == 2
-
-
-def test_app_login_refusals(client, plans, db, admin, public_key):
-    register(client)
-    assert app_login(client, password="wrong-password").json()["code"] == "invalid_credentials"
-    firm = activate(db, admin, ends_on=money.today() - timedelta(days=1))
-    assert app_login(client).json()["code"] == "expired"
-    db.refresh(firm)
-    firm.subscription.ends_on = money.today() + timedelta(days=10)
-    firm.blocked = True
-    db.commit()
-    assert app_login(client).json()["code"] == "firm_blocked"
-    firm.blocked = False
-    db.commit()
-    assert app_login(client).status_code == 200
-    computer = db.scalar(select(Computer))
-    computer.blocked = True
-    db.commit()
-    assert app_login(client).json()["code"] == "computer_blocked"
-    services.save_settings(db, admin, {"min_app_version": "1.2"}, None)
-    response = app_login(client, version="1.1.9")
-    assert response.status_code == 426 and response.json()["code"] == "update_required"
-
-
-def test_app_login_grace_period_and_trial(client, plans, db, admin, public_key):
-    services.save_settings(db, admin, {"grace_days": "3"}, None)
-    register(client)
-    activate(db, admin, ends_on=money.today() - timedelta(days=1))
-    body = app_login(client).json()
-    assert body["subscription"]["status"] == "grace"
-    claims = lease.verify(body["lease"], public_key, lease.machine_hash(MACHINE))
-    assert claims["exp"] <= int(lease.access_ends_at(money.today() - timedelta(days=1), 3).timestamp())
-
-
-def test_app_login_lockout_and_rate_limit(client, plans, db, admin, public_key, monkeypatch):
-    register(client)
-    activate(db, admin)
-    for _ in range(5):
-        app_login(client, password="wrong-password")
-    response = app_login(client)
-    assert response.status_code == 423 and response.json()["code"] == "locked"
-    monkeypatch.setattr(get_settings(), "app_login_ip_per_15min", 0)
-    assert app_login(client).status_code == 429
-
-
-def test_app_login_without_signing_key(client, plans, db, admin, monkeypatch):
-    register(client)
-    activate(db, admin)
-
-    def missing():
-        raise lease.LeaseKeyMissing("no key")
-
-    monkeypatch.setattr(lease, "private_key", missing)
-    response = app_login(client)
-    assert response.status_code == 503 and response.json()["code"] == "server_not_ready"
-
-
-def test_app_login_validates_input(client):
-    response = client.post(
-        "/api/app/v1/login", json={"email": "a@b.c", "password": "x", "machine_id": "short", "app_version": "1"}
-    )
-    assert response.status_code == 422
 
 
 def test_admin_payment_form_defaults_to_the_chosen_plans_computers(client, plans, db, admin):
