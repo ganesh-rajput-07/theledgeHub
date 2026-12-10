@@ -7,6 +7,10 @@
 <p class="sub">Reference <b class="mono">{{ firm.reference }}</b> · {{ firm.email }}{% if firm.mobile %} · {{ firm.mobile }}{% endif %}{% if firm.city %} · {{ firm.city }}{% endif %}</p></div>
 <div>{{ pill(status) }}</div></div>
 {% if firm.blocked %}<div class="msg err">Blocked: {{ firm.blocked_reason }}</div>{% endif %}
+{% if new_key %}<div class="card" id="new-key"><h2>{{ new_key_intro }} Renewal key for {{ firm.name }}</h2>
+  <p class="mono" style="font-size:1.5rem;letter-spacing:.08em;user-select:all">{{ new_key }}</p>
+  <p><b>Copy it now and send it to the firm. It is shown only this once</b>: only a fingerprint is stored, so it can't be shown again. It works once, only for this firm, until {{ keys[0].expires_at|dt }}. If it's lost, make a new key for the same payment below.</p>
+</div>{% endif %}
 
 <div class="grid g2">
 <div class="card"><h2>Subscription</h2>
@@ -20,10 +24,21 @@
 </div>
 <div class="card"><h2>Payments</h2>
   <table><tr><th>Paid on</th><th class="num">Amount</th><th>Method</th><th>Covers</th></tr>
-  {% for p in payments %}<tr><td>{{ p.paid_on|d }}</td><td class="num">{{ p.amount_paise|rupees }}</td><td>{{ METHODS[p.method] }}{% if p.utr %}<br><span class="small muted mono">{{ p.utr }}</span>{% endif %}</td><td class="small">{{ p.plan.name }}<br>{{ p.covers_from|d }} – {{ p.covers_to|d }}</td></tr>
+  {% for p in payments %}<tr><td>{{ p.paid_on|d }}</td><td class="num">{{ p.amount_paise|rupees }}</td><td>{{ METHODS[p.method] }}{% if p.utr %}<br><span class="small muted mono">{{ p.utr }}</span>{% endif %}</td><td class="small">{{ p.plan.name }}<br>{% if p.covers_from %}{{ p.covers_from|d }} – {{ p.covers_to|d }}{% else %}<span class="muted">Starts when its key is entered</span>{% endif %}</td></tr>
   {% else %}<tr><td colspan="4" class="empty">No payments yet.</td></tr>{% endfor %}</table>
 </div>
 </div>
+
+<details class="panel" {{ 'open' if panel == 'keys' or keys }}><summary>Renewal keys ({{ keys|length }})</summary><div class="body">
+  <p class="small muted">A key is made with every payment you record. The firm enters it in the app; the paid period starts then. Each key works once, only for this firm, and expires {{ config.renewal_key_days }} days after it was made.</p>
+  <table><tr><th>Key</th><th>For</th><th>Made</th><th>Valid until</th><th>Status</th><th></th></tr>
+  {% for k in keys %}{% set st = k.status(now) %}<tr><td class="mono">…{{ k.hint }}</td><td class="small">{{ k.plan.name }} × {{ k.periods }}, {{ k.computers }} computer(s)<br><span class="muted">payment {{ k.payment.amount_paise|rupees }} on {{ k.payment.paid_on|d }}</span></td><td>{{ k.created_at|dt }}</td><td>{{ k.expires_at|dt }}</td>
+    <td>{% if st == 'used' %}<span class="pill p-active">Used</span><br><span class="small muted">{{ k.used_at|dt }}</span>{% elif st == 'unused' %}<span class="pill p-trial">Not used yet</span>{% elif st == 'expired' %}<span class="pill p-off">Expired</span>{% else %}<span class="pill p-blocked">Revoked</span><br><span class="small muted">{{ k.revoked_reason }}</span>{% endif %}</td>
+    <td>{% if st != 'used' %}<form method="post" action="/admin/firms/{{ firm.id }}/keys/{{ k.id }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if st == 'unused' %}<input name="reason" placeholder="Reason to revoke" class="w170"><button class="btn ghost small" name="op" value="revoke" data-confirm="Revoke this key? It will stop working at once.">Revoke</button>{% endif %}
+      <button class="btn ghost small" name="op" value="reissue" data-confirm="Make a new key for this payment? The current one stops working.">New key</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">No keys yet. Record a payment to make one.</td></tr>{% endfor %}</table>
+</div></details>
 
 {% if claims %}<div class="card"><h2>Customer says they've paid</h2>
   <p class="small muted">Check your bank / UPI app for the UTR, then click <b>Use</b> to fill the payment form, or dismiss it if you can't find the money.</p>
@@ -33,10 +48,10 @@
   <form method="post" action="/admin/firms/{{ firm.id }}/claims/{{ c.id }}/dismiss" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Reason (optional)" class="w170"><button class="btn ghost small" data-confirm="Dismiss this reported payment?">Dismiss</button></form></div></td></tr>{% endfor %}</table>
 </div>{% endif %}
 
-<details class="panel" {{ 'open' if panel == 'payment' or (not panel and not sub) }}><summary>Record a payment (activate / renew)</summary><div class="body">
+<details class="panel" {{ 'open' if panel == 'payment' or (not panel and not sub and not new_key) }}><summary>Record a payment (makes a renewal key)</summary><div class="body">
   {% if plans %}
   <form method="post" action="/admin/firms/{{ firm.id }}/payment" id="payment-form" data-gst="{{ config.gst_percent }}">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="form_token" value="{{ form_token }}">
     {% if form.claim_id %}<input type="hidden" name="claim_id" value="{{ form.claim_id }}"><div class="msg ok">Filled in from the customer's report. Check the UTR in your bank / UPI app before saving.</div>{% endif %}
     <script type="application/json" id="plan-data">{{ plan_js|tojson }}</script>
     {% set chosen = form.plan_id or (sub.plan_id|string if sub else (requested.id|string if requested else plans[0].id|string)) %}
@@ -55,8 +70,8 @@
       <div class="field"><label>UTR / transaction reference</label><input name="utr" value="{{ form.utr or '' }}" placeholder="From the bank / UPI app"></div>
       <div class="field"><label>Note</label><input name="note" value="{{ form.note or '' }}"></div>
     </div>
-    <p class="small muted">Renewing before expiry continues from the current end date, so no days are lost. After expiry or a trial, the period starts today.</p>
-    <button class="btn">Record payment</button>
+    <p class="small muted">Recording the payment makes a <b>single-use renewal key</b> for you to send to the firm. Nothing changes until they enter it in the app: then, before expiry, the period continues from the current end date (no days lost); after expiry or a trial, it starts that day.</p>
+    <button class="btn">Record payment and make key</button>
   </form>
   {% else %}<p>Create a plan first under <a href="/admin/plans">Plans &amp; prices</a>.</p>{% endif %}
 </div></details>
@@ -81,13 +96,21 @@
     <button class="btn ghost">Save change</button></form>
 </div></details>{% endif %}
 
-<details class="panel" {{ 'open' if panel == 'computers' }}><summary>Computers ({{ computers|length }}{% if sub %} of {{ sub.computers_allowed }}{% endif %})</summary><div class="body">
-  <table><tr><th>Name</th><th>ID</th><th>App version</th><th>First seen</th><th>Last login</th><th></th></tr>
-  {% for c in computers %}<tr><td>{{ c.name or '—' }}{% if c.blocked %} <span class="pill p-blocked">Blocked</span>{% endif %}</td><td class="mono small">{{ c.machine_hash[:12] }}</td><td>{{ c.app_version }}</td><td>{{ c.first_seen|dt }}</td><td>{{ c.last_seen|dt }}</td>
+<details class="panel" {{ 'open' if panel == 'computers' }}><summary>Main computer and office PCs{% if sub %} ({{ sub.computers_allowed }} allowed){% endif %}</summary><div class="body">
+  <p class="small muted">The main computer holds the licence and serves the app to the office's other PCs. It must reach this server at least every <b>{{ offline_days }} day(s)</b>; blocking it stops every office PC at its next check-in, and at the latest when that limit runs out.</p>
+  <table><tr><th>Main computer</th><th>App</th><th>Last check-in</th><th>Works offline until</th><th>Office PCs</th><th>Last backup</th><th></th></tr>
+  {% for c in computers %}<tr><td>{{ c.name or '—' }}<br><span class="mono small muted">{{ c.machine_hash[:12] }}</span>{% if c.blocked %} <span class="pill p-blocked">Blocked</span><br><span class="small muted">{{ c.blocked_reason }}</span>{% endif %}{% if not c.device_key %} <span class="pill p-off">Old login</span>{% endif %}</td>
+    <td>{{ c.app_version }}</td><td>{{ c.last_checkin_at|dt }}</td>
+    <td>{% if c.offline_until %}{{ c.offline_until|dt }}{% if c.offline_until < now %} <span class="pill p-blocked">Overdue</span>{% endif %}{% else %}—{% endif %}</td>
+    <td>{{ c.devices|length }}{% if c.devices %}<br><span class="small muted">{% for d in c.devices %}{{ d.name or d.id }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</td>
+    <td>{% if c.last_backup_at %}{{ c.last_backup_at|dt }}{% if (now - c.last_backup_at).days >= 2 %} <span class="pill p-blocked">Overdue</span>{% endif %}{% else %}<span class="muted">None reported</span>{% endif %}</td>
     <td><form method="post" action="/admin/firms/{{ firm.id }}/computers/{{ c.id }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="btn ghost small" name="op" value="{{ 'unblock' if c.blocked else 'block' }}">{{ 'Unblock' if c.blocked else 'Block' }}</button>
-      <button class="btn ghost small" name="op" value="remove" data-confirm="Remove this computer? It frees a seat; the app on it must log in again.">Remove</button></form></td></tr>
-  {% else %}<tr><td colspan="6" class="empty">No computers yet. They appear here when the desktop app logs in.</td></tr>{% endfor %}</table>
+      {% if c.blocked %}<button class="btn ghost small" name="op" value="unblock">Unblock</button>{% else %}<input name="reason" placeholder="Reason to block" class="w170"><button class="btn ghost small" name="op" value="block" data-confirm="Block this computer? Every office PC stops at its next check-in.">Block</button>{% endif %}
+      <button class="btn ghost small" name="op" value="remove" data-confirm="Remove this computer? The licence can then be set up on another main computer.">Remove</button></form></td></tr>
+  {% else %}<tr><td colspan="7" class="empty">No main computer yet. It appears here when the owner sets up the app.</td></tr>{% endfor %}</table>
+  <form method="post" action="/admin/firms/{{ firm.id }}/offline" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="small">Offline limit for this firm (days, blank = default {{ config.offline_days }})</label>
+    <input name="offline_days" inputmode="numeric" value="{{ firm.offline_days or '' }}" class="w170"><button class="btn ghost small">Save</button></form>
 </div></details>
 
 <details class="panel" {{ 'open' if panel == 'users' }}><summary>Logins ({{ users|length }})</summary><div class="body">
@@ -115,7 +138,7 @@
   <form method="post" action="/admin/firms/{{ firm.id }}/block"><input type="hidden" name="csrf" value="{{ csrf }}">
   {% if firm.blocked %}<input type="hidden" name="blocked" value="0"><button class="btn ghost">Unblock</button>
   {% else %}<input type="hidden" name="blocked" value="1">
-    <p class="small muted">Blocks every login for this firm, even with time left. Takes effect at their next login (at most {{ config.lease_hours }} hours).</p>
+    <p class="small muted">Stops the app for this firm, even with time left: at the main computer's next check-in, and at the latest after {{ offline_days }} day(s) offline. They can still export their data for {{ config.export_days }} days.</p>
     <div class="field"><label>Reason</label><input name="reason" required placeholder="e.g. licence shared with another firm"></div>
     <button class="btn danger" data-confirm="Block {{ firm.name }}?">Block firm</button>{% endif %}</form>
 </div></details>
