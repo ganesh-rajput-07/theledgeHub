@@ -59,6 +59,9 @@ def _reply(db: Session, issued: office.Issued) -> dict:
         "offline_until": issued.span.offline_until.isoformat(),
         "server_time": services.now().isoformat(),
         "latest_version": services.settings(db)["latest_version"] or None,
+        "user": {"email": issued.user.email, "name": issued.user.name, "role": issued.user.role}
+        if issued.user
+        else None,
     }
 
 

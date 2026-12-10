@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app import customers, licence, money, services
 from app.config import get_settings
-from app.models import Computer, Firm
+from app.models import Computer, CustomerUser, Firm
 from app.services import audit, now
 
 MANAGER_ROLES = ("owner", "admin")
@@ -40,6 +40,7 @@ class Issued:
     computer: Computer
     status: services.Status
     span: licence.Windows
+    user: CustomerUser | None = None  # who set up the main computer (activation only)
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -240,6 +241,7 @@ def activate(
     if renewal_key and renewal_key.strip():
         _apply_key(db, firm, computer, renewal_key, ip)
     issued = _access(db, firm, computer, config, ip)
+    issued.user = user
     audit(db, None, "app.activate", f"Licence issued to '{computer.name}' ({app_version})", firm=firm, ip=ip)
     db.commit()
     return issued
