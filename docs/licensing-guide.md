@@ -8,14 +8,7 @@ _The reference for how KnowledgeHub licensing behaves. Updated with each part as
 | Part | Status |
 | --- | --- |
 | Licence server: renewal keys, office licences, activation, signed check-ins, admin screens | ✅ Built (this guide, sections 1–7) |
-| App on the main computer: stored licence, offline checks, clock protection, lock / export screens | ☐ Next |
-
-> **Until the app part is built**, the product app's `LICENCE_MODE=desktop` still calls the old `/login`
-> endpoint, which the licence server no longer has, so desktop mode doesn't work in between. No installer has been
-> released, so no customer is affected. The web/Docker version (licensing off) is unaffected.
-| Office mode: other PCs through the main computer, pairing | ☐ Planned |
-| Data security: encryption, backups, recovery key held by you | ☐ Planned |
-| Emails through your SMTP server (Celery) | ☐ Planned |
+| App on the main computer: stored licence, offline checks, clock protection, lock / export screens | ✅ Built (section 10) |
 
 ---
 
@@ -158,3 +151,69 @@ status, days_left, trial, computers), `access_until`, `export_until`, `offline_u
 | --- | --- | --- | --- |
 | Licence signing key | Licence server `keys/licence_private.pem` (+ an offline backup) | Installed licences keep working until they need a refresh; then every firm must be moved to a new key in an app update | Anyone could make licences: replace it at once (new app version with the new public key) |
 | Admin password | You | Reset with `python -m app.cli create-admin` on the server | Change it; 2-step sign-in is planned |
+
+## 10. The app on the main computer
+
+### 10.1 Setting up
+1. Install, open the app: it shows **Set up this main computer**.
+2. The owner (or an admin) enters their website email and password, and the **renewal key** if the firm isn't
+   active yet. Internet is needed for these few seconds.
+3. The app creates its own **device key** (sealed to this Windows installation), the server registers it and returns
+   the licence, which the app stores. The owner's **local account** is created with the same password, so signing
+   in works offline from then on.
+
+### 10.2 What the app allows, at every request (no internet needed)
+
+| State | When | Allowed |
+| --- | --- | --- |
+| `setup` | Not set up, or the stored licence isn't genuine / for this computer / for this installation | Only set-up and the licence screen |
+| `active` | Paid, checked in within the offline limit | Everything |
+| `grace` | Past the paid end date, within grace days | Everything, red banner: *enter a renewal key* |
+| `offline` | No check-in for longer than the offline limit (2 days) | View and export only, until it connects |
+| `refused` | The last check-in was refused (blocked, expired, not paid, too many PCs, update needed) | View and export only, until a check-in or key succeeds |
+| `expired` | Past end date + grace | View and export only, for 30 days |
+| `locked` | Past the export window | Nothing; data stays on the computer |
+| `clock_wrong` | The computer's clock is more than 1 hour behind the latest time the app has seen, or before the licence was issued | Nothing, until the clock is corrected |
+
+"View and export" = every reading request (documents, review data, Excel/CSV/JSON export, file downloads); any
+change (upload, edit, approve, AI questions) is refused with the reason. Sign-in, sign-out and the licence screen
+always work. Banners warn 24 hours before the offline limit and 7 days before the end date.
+
+### 10.3 Check-ins
+- Automatically **10 seconds after start**, then **every 6 hours**; every **15 minutes** if the last one failed or
+  less than 24 hours of offline time remain. **Check now** on the licence screen does it at once.
+- Each is signed by the device key with a counter that always increases (the stored one + 1, or the time in
+  milliseconds if higher, so a restored older state file still works).
+- Replies: new licence → stored, any refusal cleared · blocked / expired / not paid / too many PCs / update needed →
+  stored as `refused` · computer unknown (you removed it) or device key not accepted → licence removed, owner sets
+  up again · counter already used → moved past and sent once more · no answer → nothing changes.
+
+### 10.4 Renewal keys in the app
+Licence screen → **Renewal key** → **Renew** (owner or admin, signed in). Works in any state except `clock_wrong`;
+the new licence applies immediately.
+
+### 10.5 Clock protection
+The app records the latest time it has seen (at most once a minute while in use, and the server's time at each
+check-in) in **two sealed, tamper-evident copies**: `<storage>/licence/clock` and `LICENCE_CLOCK_MIRROR` (default
+`~/.knowledgehub/clock`). It trusts the later one; an edited copy counts as missing.
+
+### 10.6 Files on the main computer (`<storage>/licence/`)
+
+| File | Content | Protection |
+| --- | --- | --- |
+| `device.key` | This installation's private key | Sealed with Windows DPAPI (machine scope): useless on another PC |
+| `state.json` | The signed licence, computer id, counter, last refusal | The licence is signed by your server; editing it breaks the signature |
+| `clock` | Latest time seen | Sealed + HMAC with the device key |
+
+### 10.7 Trusted keys
+The licence server's public key is **built into the program** (`backend/app/licensing/keys.py`, `TRUSTED_KEYS`).
+`LICENCE_PUBLIC_KEY_FILE` works only outside production (development, tests). Before building the installer:
+run `python -m app.cli generate-keys` on the real licence server and paste the public key there, under its key id
+(`GET /api/app/v1/public-keys` shows it).
+
+### 10.8 Tested
+Backend tests (`tests/integration/test_desktop_licence.py`, with a fake server that checks signatures exactly like
+the real one) cover every state above, sign-in offline, block and unblock, removed computer, reused counter,
+renewal keys, forged / other-computer / other-installation licences, clock turned back, an edited clock copy, and
+production ignoring key files. Also run end to end against the real licence server (10 Dec 2026): set-up with a
+key, key reuse refused, local sign-in, signed check-in, firm blocked → view-only, unblocked, renewed with a new key.
