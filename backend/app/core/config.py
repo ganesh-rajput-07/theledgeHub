@@ -70,11 +70,15 @@ class Settings(BaseSettings):
     storage_dir: str = "storage"
     max_upload_mb: int = 25
 
-    # Licensing. "off" = no licence needed (development, the web/Docker version). "desktop" = the installed app:
-    # every start needs an online login at the licence server, which returns a signed, time-limited lease.
+    # Licensing. "off" = no licence needed (development, the web/Docker version). "desktop" = the installed app on
+    # the firm's main computer: a signed licence stored on this computer, checked offline, refreshed by check-ins.
+    # Rules: docs/licensing-guide.md.
     licence_mode: str = "off"
     licence_server_url: str = "http://localhost:8002"
-    licence_public_key_file: str = "app/licensing/licence_public_key.pem"  # from the licence server's generate-keys
+    # Development only: trust this licence-server key too (ignored in production; see app/licensing/keys.py).
+    licence_public_key_file: str = "app/licensing/licence_public_key.pem"
+    # Second copy of the "latest time seen" record, outside the data folder (clock protection); empty = none.
+    licence_clock_mirror: str = "~/.knowledgehub/clock"
     licence_timeout_seconds: float = 15.0
     app_version: str = "0.1.0"
 
