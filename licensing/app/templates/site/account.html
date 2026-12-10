@@ -4,14 +4,14 @@
 <span class="pill p-{{ status.code }}">{{ status.label }}{% if status.days_left is not none %} · {{ status.days_left }} day{{ '' if status.days_left == 1 else 's' }} left{% endif %}</span></div>
 
 {% if status.code == 'blocked' %}<div class="msg err">Your account is blocked. Please contact {{ support_email or 'support' }}.</div>{% endif %}
-{% if status.code == 'grace' %}<div class="msg warn">Your subscription ended on {{ sub.ends_on|d }}. Please renew within {{ status.days_left }} day(s) to keep using the app.</div>{% endif %}
+{% if status.code == 'grace' %}<div class="msg warn">Your subscription ended on {{ sub.ends_on|d }}. Please renew within {{ status.days_left }} day(s) to keep using the app: pay below, and enter the renewal key we send you.</div>{% endif %}
 
-{% if status.can_use %}
+{% if status.code != 'blocked' %}
 <div class="card"><h2>Download KnowledgeHub</h2>
   {% if config.download_url %}
-  <p>Install it on each office computer, then log in with <b>{{ me.user.email }}</b> and your password.</p>
+  <p>Install it on your office's <b>main computer</b> (the one with internet) and sign in as the owner with <b>{{ me.user.email }}</b>. {% if not status.can_use %}Enter the <b>renewal key</b> we send you after your payment. {% endif %}Your other office PCs then connect to the main computer over the office network.</p>
   <a class="btn big" href="{{ config.download_url }}" rel="noopener">Download for Windows{% if config.latest_version %} (version {{ config.latest_version }}){% endif %}</a>
-  <p class="small muted">Internet is needed for a few seconds each time the app opens. Your documents stay on your computer.</p>
+  <p class="small muted">The app works offline; the main computer needs the internet for a moment at least every {{ config.offline_days }} day(s). Your documents never leave your office.</p>
   {% else %}<p class="muted">The installer will be available here soon. We'll let you know.</p>{% endif %}
 </div>
 {% endif %}
@@ -22,7 +22,7 @@
     <dt>Computers</dt><dd>{{ computers|length }} of {{ sub.computers_allowed }} in use · <a href="/account/computers">manage</a></dd>
     <dt>{{ 'Valid until' if status.code in ('active','trial') else 'Ended on' }}</dt><dd><b>{{ sub.ends_on|d }}</b></dd>
     {% if not sub.is_trial %}<dt>Price</dt><dd>{{ sub.price_paise|rupees }} + GST per {{ {1:'month',3:'quarter',6:'half-year',12:'year'}[sub.billing_months] }}</dd>{% endif %}
-  </dl>{% else %}<p class="muted">Not active yet. Complete the payment below and we'll switch it on.</p>{% endif %}
+  </dl>{% else %}<p class="muted">Not active yet. Complete the payment below; we'll send you a renewal key to enter in the app.</p>{% endif %}
 </div>
 
 {% if plan and price and status.code != 'blocked' and (status.code not in ('active',) or status.days_left <= 10) %}
@@ -40,7 +40,7 @@
 </div>
 
 <div class="card"><h2>Already paid? Tell us</h2>
-  {% if claims %}<div class="msg warn">We're checking {{ claims|length }} payment(s) you reported: {% for c in claims %}{{ c.amount_paise|rupees }} (UTR {{ c.utr }}){{ ', ' if not loop.last }}{% endfor %}. We'll activate your account once it's confirmed.</div>{% endif %}
+  {% if claims %}<div class="msg warn">We're checking {{ claims|length }} payment(s) you reported: {% for c in claims %}{{ c.amount_paise|rupees }} (UTR {{ c.utr }}){{ ', ' if not loop.last }}{% endfor %}. Once it's confirmed we'll send you a renewal key to enter in the app.</div>{% endif %}
   <form method="post" action="/account/paid"><input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="grid g2">
       <div class="field"><label>Amount paid (₹)</label><input name="amount" inputmode="decimal" value="{{ form.amount or ((price.total / 100)|round(2)) }}" required></div>

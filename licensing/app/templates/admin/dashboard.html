@@ -32,7 +32,7 @@
 </div>
 <div class="card"><h2>Latest payments</h2>
   <table><tr><th>Paid on</th><th>Firm</th><th>Plan</th><th class="num">Amount</th><th>Method</th><th>Covers</th></tr>
-  {% for p in recent %}<tr><td>{{ p.paid_on|d }}</td><td><a href="/admin/firms/{{ p.firm_id }}">{{ p.firm.name }}</a></td><td>{{ p.plan.name }}</td><td class="num">{{ p.amount_paise|rupees }}</td><td>{{ METHODS[p.method] }}</td><td>{{ p.covers_from|d }} – {{ p.covers_to|d }}</td></tr>
+  {% for p in recent %}<tr><td>{{ p.paid_on|d }}</td><td><a href="/admin/firms/{{ p.firm_id }}">{{ p.firm.name }}</a></td><td>{{ p.plan.name }}</td><td class="num">{{ p.amount_paise|rupees }}</td><td>{{ METHODS[p.method] }}</td><td>{% if p.covers_from %}{{ p.covers_from|d }} – {{ p.covers_to|d }}{% else %}<span class="muted">Key not used yet</span>{% endif %}</td></tr>
   {% else %}<tr><td colspan="6" class="empty">No payments recorded yet.</td></tr>{% endfor %}</table>
 </div>
 {% endblock %}

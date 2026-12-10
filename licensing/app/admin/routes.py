@@ -1,7 +1,9 @@
 import csv
 import io
+import secrets
 import uuid
 from datetime import date
+from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -13,7 +15,7 @@ from app import customers, money, services
 from app.admin.auth import COOKIE, Ctx, authenticate, checked, client_ip, current, end_session, start_session
 from app.config import get_settings
 from app.db import get_db
-from app.models import AuditEvent, Computer, CustomerUser, Firm, Payment, PaymentClaim, Plan
+from app.models import AuditEvent, Computer, CustomerUser, Firm, Payment, PaymentClaim, Plan, RenewalKey
 from app.security import MIN_PASSWORD_LENGTH, hash_password, verify_password
 from app.services import RuleError
 
@@ -30,7 +32,7 @@ FLASH = "kh_admin_flash"
 
 
 def render(request: Request, name: str, ctx: Ctx | None = None, status_code: int = 200, **values) -> HTMLResponse:
-    flash = request.cookies.get(FLASH)
+    flash = unquote(request.cookies.get(FLASH) or "") or None
     response = templates.TemplateResponse(
         request,
         name,
@@ -53,7 +55,7 @@ def go(url: str, message: str | None = None) -> RedirectResponse:
     if message:
         response.set_cookie(
             FLASH,
-            message,
+            quote(message),  # names can hold any character; cookies only Latin-1
             max_age=30,
             httponly=True,
             samesite="strict",
@@ -320,6 +322,10 @@ def _firm_page(request: Request, ctx: Ctx, db: Session, firm: Firm, status_code:
         users=customers.team(db, firm),
         claims=customers.open_claims(db, firm),
         requested=db.get(Plan, firm.requested_plan_id) if firm.requested_plan_id else None,
+        keys=services.firm_keys(db, firm),
+        now=services.now(),
+        offline_days=services.offline_days(firm, config),
+        form_token=secrets.token_urlsafe(24),  # a resubmitted payment form is refused, not recorded twice
         form=extra.pop("form", {}),
         **extra,
     )
@@ -377,7 +383,7 @@ async def firm_payment(firm_id: str, request: Request, ctx: Ctx = Depends(checke
             amount = money.parse_rupees(str(form.get("amount", "")))
         except ValueError as error:
             raise RuleError(f"Amount: {error}") from None
-        payment = services.record_payment(
+        _payment, key = services.record_payment(
             db,
             ctx.admin,
             firm,
@@ -390,6 +396,7 @@ async def firm_payment(firm_id: str, request: Request, ctx: Ctx = Depends(checke
             paid_on=_date(form.get("paid_on"), "Payment date"),
             note=str(form.get("note", "")),
             ip=ctx.ip,
+            form_token=str(form.get("form_token") or "") or None,
         )
         claim_id = str(form.get("claim_id") or "")
         if claim_id:
@@ -397,9 +404,62 @@ async def firm_payment(firm_id: str, request: Request, ctx: Ctx = Depends(checke
             if claim and claim.firm_id == firm.id and claim.status == "open":
                 claim.status = "confirmed"
                 db.commit()
-        return f"Payment recorded. {firm.name} has access until {payment.covers_to:%d %b %Y}."
+        return key
 
-    return await _firm_action(request, ctx, db, firm_id, "payment", act)
+    return await _show_key(request, ctx, db, firm_id, "payment", act, "Payment recorded.")
+
+
+async def _show_key(request: Request, ctx: Ctx, db: Session, firm_id: str, panel: str, action, intro: str):
+    """Run an action that makes a renewal key and show the key on the page: once, never via cookie or redirect."""
+    firm = _get(db, Firm, firm_id)
+    form = await request.form()
+    try:
+        key = action(firm, form)
+    except RuleError as error:
+        db.rollback()
+        return _firm_page(request, ctx, db, firm, status_code=400, error=str(error), panel=panel, form=dict(form))
+    response = _firm_page(request, ctx, db, firm, new_key=key, new_key_intro=intro)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@router.post("/firms/{firm_id}/keys/{key_id}")
+async def key_action(
+    firm_id: str, key_id: str, request: Request, ctx: Ctx = Depends(checked), db: Session = Depends(get_db)
+):
+    form = await request.form()
+    key = _get(db, RenewalKey, key_id)
+    if str(key.firm_id) != str(_get(db, Firm, firm_id).id):
+        raise HTTPException(404, "Not found")
+    if form.get("op") == "reissue":
+        return await _show_key(
+            request,
+            ctx,
+            db,
+            firm_id,
+            "keys",
+            lambda firm, _form: services.reissue_key(db, ctx.admin, key, ctx.ip),
+            "New key made for the same payment; the old one no longer works.",
+        )
+
+    def act(firm, form):
+        if form.get("op") != "revoke":
+            raise RuleError("Unknown action.")
+        services.revoke_key(db, ctx.admin, key, str(form.get("reason", "")), ctx.ip)
+        return f"Key ending {key.hint} revoked."
+
+    return await _firm_action(request, ctx, db, firm_id, "keys", act)
+
+
+@router.post("/firms/{firm_id}/offline")
+async def firm_offline(firm_id: str, request: Request, ctx: Ctx = Depends(checked), db: Session = Depends(get_db)):
+    def act(firm, form):
+        raw = str(form.get("offline_days", "")).strip()
+        days = _int(form, "offline_days", label="Offline days") if raw else None
+        services.set_offline_days(db, ctx.admin, firm, days, ctx.ip)
+        return "Offline limit saved. It applies from the main computer's next check-in."
+
+    return await _firm_action(request, ctx, db, firm_id, "computers", act)
 
 
 @router.post("/firms/{firm_id}/claims/{claim_id}/dismiss")
@@ -526,7 +586,9 @@ async def computer_action(
             services.remove_computer(db, ctx.admin, computer, firm, ctx.ip)
             return "Computer removed; the seat is free again."
         if op in ("block", "unblock"):
-            services.set_computer_blocked(db, ctx.admin, computer, firm, op == "block", ctx.ip)
+            services.set_computer_blocked(
+                db, ctx.admin, computer, firm, op == "block", ctx.ip, reason=str(form.get("reason", ""))
+            )
             return f"Computer {op}ed."
         raise RuleError("Unknown action.")
 
@@ -573,7 +635,7 @@ def payment_list(request: Request, month: str = "", ctx: Ctx = Depends(current),
 
 
 def _cell(value) -> str:
-    text = str(value)
+    text = "" if value is None else str(value)
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text  # no formula injection in Excel
 
 

@@ -15,8 +15,8 @@ _main = make_url(Settings().database_url)
 _test = make_url(os.environ.get("TEST_DATABASE_URL") or _main.set(database=f"{_main.database}_test"))
 os.environ["DATABASE_URL"] = _test.render_as_string(hide_password=False)
 os.environ["COOKIE_SECURE"] = "false"  # TestClient talks plain http
-KEY_FILE = Path(tempfile.mkdtemp(prefix="kh-lease-")) / "lease_private.pem"
-os.environ["LEASE_PRIVATE_KEY_FILE"] = str(KEY_FILE)
+KEY_FILE = Path(tempfile.mkdtemp(prefix="kh-licence-")) / "licence_private.pem"
+os.environ["LICENCE_PRIVATE_KEY_FILE"] = str(KEY_FILE)
 os.environ["PUBLIC_URL"] = "https://licence.example"
 get_settings.cache_clear()
 
@@ -52,7 +52,7 @@ def clean(database):
         conn.execute(
             text(
                 "TRUNCATE admin_users, admin_sessions, plans, firms, subscriptions, payments, computers, "
-                "settings, audit_events, customer_users, customer_sessions, payment_claims CASCADE"
+                "settings, audit_events, customer_users, customer_sessions, payment_claims, renewal_keys CASCADE"
             )
         )
     from app.customers import limiter
@@ -115,6 +115,6 @@ def browser(client, admin):
 
 @pytest.fixture(scope="session")
 def public_key():
-    from app import lease
+    from app import licence
 
-    return lease.generate_keypair(KEY_FILE)
+    return licence.generate_keypair(KEY_FILE)
