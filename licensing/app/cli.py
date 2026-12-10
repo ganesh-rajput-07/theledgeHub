@@ -1,7 +1,7 @@
 """Command line tools.
 
 python -m app.cli create-admin you@example.com "Your Name"   create an admin, or reset their password
-python -m app.cli generate-keys                              create the lease signing key (once)
+python -m app.cli generate-keys                              create the licence signing key (once)
 """
 
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
-from app import lease
+from app import licence
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import AdminUser
@@ -36,16 +36,17 @@ def main() -> int:
     create = sub.add_parser("create-admin", help="create an admin, or reset an existing admin's password")
     create.add_argument("email")
     create.add_argument("name", nargs="?", default="Admin")
-    sub.add_parser("generate-keys", help="create the Ed25519 key that signs licence leases")
+    sub.add_parser("generate-keys", help="create the Ed25519 key that signs office licences")
     args = parser.parse_args()
 
     if args.command == "generate-keys":
-        path = Path(get_settings().lease_private_key_file)
+        path = Path(get_settings().licence_private_key_file)
         if path.exists():
-            print(f"{path} already exists. Replacing it would log out every desktop app; refusing.")
+            print(f"{path} already exists. Replacing it would invalidate every installed licence; refusing.")
             return 1
-        public = lease.generate_keypair(path)
-        print(f"Private key written to {path} (keep it secret and backed up).\nPublic key for the desktop app:\n")
+        public = licence.generate_keypair(path)
+        print(f"Private key written to {path} (keep it secret, back it up offline).")
+        print("Public key to build into the app:\n")
         print(public)
         return 0
 
