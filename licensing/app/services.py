@@ -12,8 +12,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import money
-from app.models import AdminUser, AuditEvent, Computer, Firm, Payment, Plan, Setting, Subscription
+from app import money, renewal
+from app.models import AdminUser, AuditEvent, Computer, Firm, Payment, Plan, RenewalKey, Setting, Subscription
 
 
 class RuleError(ValueError):
@@ -33,10 +33,12 @@ SETTING_DEFAULTS: dict[str, str] = {
     "support_email": "",
     "support_phone": "",
     "gst_percent": "18",
-    "grace_days": "0",
+    "grace_days": "2",  # days after the end date the app still works, with a red banner
     "trial_days": "14",
     "computer_changes_per_month": "2",
-    "lease_hours": "24",
+    "offline_days": "2",  # days the master may work without reaching this server
+    "renewal_key_days": "29",  # an unused renewal key stops working after this
+    "export_days": "30",  # after access ends, the owner can still export their data this long
     "download_url": "",
     "latest_version": "",
     "min_app_version": "",
@@ -45,7 +47,9 @@ INT_SETTINGS = {
     "grace_days": (0, 30),
     "trial_days": (1, 90),
     "computer_changes_per_month": (0, 20),
-    "lease_hours": (1, 168),
+    "offline_days": (1, 30),
+    "renewal_key_days": (1, 90),
+    "export_days": (0, 90),
 }
 
 
@@ -340,9 +344,11 @@ def record_payment(
     paid_on: date,
     note: str,
     ip: str | None,
-) -> Payment:
-    """Activate or extend the firm's subscription. A renewal before expiry continues from the current end date
-    (no days lost); after expiry, or after a trial, the new period starts today."""
+    form_token: str | None = None,
+) -> tuple[Payment, str]:
+    """Record money received and make its single-use renewal key. Returns the payment and the key, which is shown
+    to the admin once and never stored. Nothing is extended yet: the paid period starts when the firm redeems the
+    key (see redeem_key), so every day of access is backed by a payment and a key used exactly once."""
     if not plan.is_active:
         raise RuleError("This plan is no longer sold. Pick an active plan.")
     if method not in METHODS:
@@ -353,25 +359,15 @@ def record_payment(
         raise RuleError(f"Computers must be at least {plan.computers_included} (included in {plan.name}).")
     if amount_paise <= 0:
         raise RuleError("Enter the amount received.")
-    today = money.today()
-    if paid_on > today:
+    if paid_on > money.today():
         raise RuleError("Payment date can't be in the future.")
+    if form_token and db.scalar(select(Payment.id).where(Payment.form_token == form_token)):
+        raise RuleError("This payment was already recorded (the form was sent twice). See the firm's payments.")
 
-    sub = firm.subscription
-    starts = sub.ends_on + timedelta(days=1) if sub and not sub.is_trial and sub.ends_on >= today else today
-    ends = money.period_end(starts, plan.billing_months * periods)
-    price = quote(plan, computers, 1, Decimal(0)).subtotal
     gst = gst_percent(db)
     expected = quote(plan, computers, periods, gst)
     # GST included in what was received, split back out for the records.
     gst_paise = amount_paise - int(Decimal(amount_paise) * 100 / (100 + gst)) if gst else 0
-
-    if sub is None:
-        sub = Subscription(firm_id=firm.id)
-        db.add(sub)
-    sub.plan_id, sub.price_paise, sub.billing_months = plan.id, price, plan.billing_months
-    sub.computers_allowed, sub.ends_on, sub.is_trial = computers, ends, False
-
     payment = Payment(
         firm_id=firm.id,
         plan_id=plan.id,
@@ -381,15 +377,16 @@ def record_payment(
         utr=utr.strip(),
         paid_on=paid_on,
         periods=periods,
-        covers_from=starts,
-        covers_to=ends,
         note=note.strip(),
         recorded_by=admin.id,
+        form_token=form_token or None,
     )
     db.add(payment)
+    db.flush()
+    key, plain = _new_renewal_key(db, admin, firm, payment, plan=plan, computers=computers, periods=periods)
     summary = (
-        f"Payment {money.rupees(amount_paise)} ({METHODS[method]}) from {firm.name}: {plan.name}, "
-        f"{computers} computer(s), access until {ends:%d %b %Y}"
+        f"Payment {money.rupees(amount_paise)} ({METHODS[method]}) from {firm.name}: {plan.name} x {periods}, "
+        f"{computers} computer(s). Renewal key …{key.hint} made, valid until {key.expires_at:%d %b %Y}"
     )
     if amount_paise != expected.total:
         summary += f". Note: price list total is {money.rupees(expected.total)}"
@@ -399,18 +396,119 @@ def record_payment(
         "payment.record",
         summary,
         firm=firm,
-        details={
-            "amount": amount_paise,
-            "expected": expected.total,
-            "utr": utr.strip(),
-            "from": starts.isoformat(),
-            "to": ends.isoformat(),
-        },
+        details={"amount": amount_paise, "expected": expected.total, "utr": utr.strip(), "key": key.hint},
         ip=ip,
     )
     db.commit()
     db.refresh(firm)
-    return payment
+    return payment, plain
+
+
+def _new_renewal_key(
+    db: Session, admin: AdminUser | None, firm: Firm, payment: Payment, *, plan: Plan, computers: int, periods: int
+) -> tuple[RenewalKey, str]:
+    plain = renewal.new_key()
+    raw = renewal.normalize(plain)
+    key = RenewalKey(
+        firm_id=firm.id,
+        payment_id=payment.id,
+        key_hash=renewal.digest(raw),
+        hint=renewal.hint(raw),
+        plan_id=plan.id,
+        price_paise=quote(plan, computers, 1, Decimal(0)).subtotal,
+        computers=computers,
+        periods=periods,
+        expires_at=now() + timedelta(days=int(settings(db)["renewal_key_days"])),
+        created_by=admin.id if admin else None,
+    )
+    db.add(key)
+    db.flush()
+    return key, plain
+
+
+def reissue_key(db: Session, admin: AdminUser, key: RenewalKey, ip: str | None) -> str:
+    """A new key for the same payment when the old one expired unused or was lost; the old one stops working."""
+    status = key.status(now())
+    if status == "used":
+        raise RuleError("This key was already used: the payment's period has started. Record a new payment instead.")
+    if status in ("unused", "expired"):
+        key.revoked_at, key.revoked_reason = now(), "Replaced by a new key"
+    firm = db.get(Firm, key.firm_id)
+    new, plain = _new_renewal_key(
+        db, admin, firm, key.payment, plan=key.plan, computers=key.computers, periods=key.periods
+    )
+    audit(
+        db,
+        admin,
+        "renewal_key.reissue",
+        f"New renewal key …{new.hint} for {firm.name} replaces …{key.hint} (same payment)",
+        firm=firm,
+        ip=ip,
+    )
+    db.commit()
+    return plain
+
+
+def revoke_key(db: Session, admin: AdminUser, key: RenewalKey, reason: str, ip: str | None) -> None:
+    if key.status(now()) != "unused":
+        raise RuleError("Only an unused key can be revoked.")
+    if not reason.strip():
+        raise RuleError("Give a reason (it's kept in the activity log).")
+    key.revoked_at, key.revoked_reason = now(), reason.strip()[:255]
+    firm = db.get(Firm, key.firm_id)
+    audit(
+        db,
+        admin,
+        "renewal_key.revoke",
+        f"Revoked renewal key …{key.hint} of {firm.name}: {reason.strip()}",
+        firm=firm,
+        ip=ip,
+    )
+    db.commit()
+
+
+def find_key(db: Session, text: str) -> RenewalKey | None:
+    raw = renewal.normalize(text)
+    return db.scalar(select(RenewalKey).where(RenewalKey.key_hash == renewal.digest(raw))) if raw else None
+
+
+def redeem_key(db: Session, key: RenewalKey, firm: Firm, computer: Computer | None) -> Subscription:
+    """Start the key's paid period. Before expiry it continues from the current end date (no days lost); after
+    expiry, or after a trial, it starts today. The caller has checked the key is unused and is this firm's."""
+    today = money.today()
+    sub = firm.subscription
+    starts = sub.ends_on + timedelta(days=1) if sub and not sub.is_trial and sub.ends_on >= today else today
+    plan = key.plan
+    ends = money.period_end(starts, plan.billing_months * key.periods)
+    if sub is None:
+        sub = Subscription(firm_id=firm.id)
+        db.add(sub)
+    sub.plan_id, sub.price_paise, sub.billing_months = plan.id, key.price_paise, plan.billing_months
+    sub.computers_allowed, sub.ends_on, sub.is_trial = key.computers, ends, False
+    key.used_at, key.used_by_computer_id = now(), computer.id if computer else None
+    key.payment.covers_from, key.payment.covers_to = starts, ends
+    audit(
+        db,
+        None,
+        "renewal_key.redeem",
+        f"{firm.name} redeemed key …{key.hint}"
+        + (f" on '{computer.name}'" if computer else "")
+        + f": {plan.name}, {key.computers} computer(s), access until {ends:%d %b %Y}",
+        firm=firm,
+        details={"from": starts.isoformat(), "to": ends.isoformat()},
+    )
+    db.flush()
+    return sub
+
+
+def firm_keys(db: Session, firm: Firm) -> list[RenewalKey]:
+    return list(
+        db.scalars(select(RenewalKey).where(RenewalKey.firm_id == firm.id).order_by(RenewalKey.created_at.desc()))
+    )
+
+
+def offline_days(firm: Firm, config: dict[str, str]) -> int:
+    return firm.offline_days or int(config["offline_days"])
 
 
 def grant_trial(
@@ -481,15 +579,37 @@ def adjust_subscription(
 
 
 def set_computer_blocked(
-    db: Session, admin: AdminUser, computer: Computer, firm: Firm, blocked: bool, ip: str | None
+    db: Session, admin: AdminUser, computer: Computer, firm: Firm, blocked: bool, ip: str | None, reason: str = ""
 ) -> None:
-    computer.blocked = blocked
+    """Blocking stops the main computer (and so every office PC) at its next check-in, and at the latest when its
+    offline limit runs out."""
+    if blocked and not reason.strip():
+        raise RuleError("Give a reason for blocking (it's kept in the activity log).")
+    computer.blocked, computer.blocked_reason = blocked, reason.strip()[:255] if blocked else ""
     audit(
         db,
         admin,
         "computer.block" if blocked else "computer.unblock",
         f"{'Blocked' if blocked else 'Unblocked'} computer '{computer.name or computer.machine_hash[:8]}' "
-        f"of {firm.name}",
+        f"of {firm.name}" + (f": {reason.strip()}" if blocked else ""),
+        firm=firm,
+        ip=ip,
+    )
+    db.commit()
+
+
+def set_offline_days(db: Session, admin: AdminUser, firm: Firm, days: int | None, ip: str | None) -> None:
+    """Per-firm offline limit (None = the global setting)."""
+    low, high = INT_SETTINGS["offline_days"]
+    if days is not None and not low <= days <= high:
+        raise RuleError(f"Offline days must be from {low} to {high}.")
+    before = firm.offline_days
+    firm.offline_days = days
+    audit(
+        db,
+        admin,
+        "firm.offline_days",
+        f"Offline limit for {firm.name}: {days if days else 'default'} day(s) (was {before or 'default'})",
         firm=firm,
         ip=ip,
     )

@@ -4,14 +4,13 @@ import re
 import threading
 import time
 from collections import defaultdict, deque
-from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import lease, money, services
+from app import money, services
 from app.config import get_settings
 from app.models import AuditEvent, Computer, CustomerUser, Firm, PaymentClaim, Plan
 from app.security import MIN_PASSWORD_LENGTH, hash_password, verify_password
@@ -38,6 +37,19 @@ class Limiter:
                 return False
             hits.append(time.monotonic())
             return True
+
+    def count(self, key: str, window_seconds: int) -> int:
+        """Hits recorded for `key` within the window (does not record one)."""
+        cutoff = time.monotonic() - window_seconds
+        with self._lock:
+            hits = self._hits[key]
+            while hits and hits[0] < cutoff:
+                hits.popleft()
+            return len(hits)
+
+    def record(self, key: str) -> None:
+        with self._lock:
+            self._hits[key].append(time.monotonic())
 
     def reset(self) -> None:
         with self._lock:
@@ -319,110 +331,6 @@ def open_claims(db: Session, firm: Firm | None = None) -> list[PaymentClaim]:
     if firm is not None:
         query = query.where(PaymentClaim.firm_id == firm.id)
     return list(db.scalars(query).unique())
-
-
-# ------------------------------------------------------------------ desktop app login
-
-
-class AppLoginError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status, self.code, self.message = status, code, message
-
-
-@dataclass
-class AppLogin:
-    lease: str
-    expires_at: object
-    user: CustomerUser
-    firm: Firm
-    status: services.Status
-
-
-def _version(text: str) -> tuple[int, ...]:
-    parts = re.findall(r"\d+", text or "")
-    return tuple(int(p) for p in parts[:3]) or (0,)
-
-
-def app_login(
-    db: Session, *, email: str, password: str, machine_id: str, machine_name: str, app_version: str, ip: str | None
-) -> AppLogin:
-    config = services.settings(db)
-    renew = f"{get_settings().public_url}/account"
-    min_version = config.get("min_app_version", "")
-    if min_version and _version(app_version) < _version(min_version):
-        raise AppLoginError(
-            426, "update_required", f"Please install the latest version of KnowledgeHub (you have {app_version})."
-        )
-
-    user = authenticate(db, email, password, ip, channel="desktop app")
-    if user is None:
-        if is_locked(db, email):
-            raise AppLoginError(423, "locked", "Too many wrong passwords. Try again in 15 minutes.")
-        raise AppLoginError(401, "invalid_credentials", "Wrong email or password.")
-    firm = user.firm
-    grace = int(config["grace_days"])
-    status = services.firm_status(firm, grace)
-
-    def refuse(code: str, message: str, http: int = 403) -> AppLoginError:
-        audit(
-            db,
-            None,
-            "app.login_refused",
-            f"Desktop login refused for {user.email}: {code}",
-            firm=firm,
-            ip=ip,
-            details={"code": code, "machine": machine_name[:120]},
-        )
-        db.commit()
-        return AppLoginError(http, code, message)
-
-    if status.code == "blocked":
-        raise refuse("firm_blocked", "This account is blocked. Please contact support.")
-    if status.code == "pending":
-        raise refuse("no_subscription", f"Your subscription isn't active yet. Complete your payment at {renew}", 402)
-    if status.code == "expired":
-        raise refuse(
-            "expired", f"Your subscription ended on {firm.subscription.ends_on:%d %b %Y}. Renew at {renew}", 402
-        )
-
-    mhash = lease.machine_hash(machine_id)
-    computer = db.scalar(select(Computer).where(Computer.firm_id == firm.id, Computer.machine_hash == mhash))
-    if computer is None:
-        in_use = db.scalar(select(func.count()).select_from(Computer).where(Computer.firm_id == firm.id)) or 0
-        if in_use >= firm.subscription.computers_allowed:
-            raise refuse(
-                "computer_limit",
-                f"Your plan allows {firm.subscription.computers_allowed} computer(s) and "
-                f"all are in use. Remove one at {get_settings().public_url}/account/computers",
-            )
-        computer = Computer(firm_id=firm.id, machine_hash=mhash, name=machine_name.strip()[:120])
-        db.add(computer)
-        audit(db, None, "computer.add", f"New computer '{computer.name}' activated by {user.email}", firm=firm, ip=ip)
-    elif computer.blocked:
-        raise refuse("computer_blocked", "This computer has been blocked. Please contact support.")
-    computer.last_seen, computer.app_version = now(), app_version[:40]
-    if machine_name.strip():
-        computer.name = machine_name.strip()[:120]
-
-    sub = firm.subscription
-    token, expires = lease.issue(
-        claims={
-            "sub": str(user.id),
-            "mid": mhash,
-            "firm": {"id": str(firm.id), "name": firm.name, "reference": firm.reference},
-            "user": {"email": user.email, "name": user.name, "role": user.role},
-            "plan": {"code": sub.plan.code, "name": sub.plan.name, "invoice_limit": sub.plan.invoice_limit},
-            "computers": sub.computers_allowed,
-            "ends_on": sub.ends_on.isoformat(),
-            "trial": sub.is_trial,
-        },
-        hours=int(config["lease_hours"]),
-        access_ends=lease.access_ends_at(sub.ends_on, 0 if sub.is_trial else grace),
-    )
-    audit(db, None, "app.login", f"Desktop login: {user.email} on '{computer.name}' ({app_version})", firm=firm, ip=ip)
-    db.commit()
-    return AppLogin(token, expires, user, firm, status)
 
 
 def gst_note(db: Session) -> Decimal:
