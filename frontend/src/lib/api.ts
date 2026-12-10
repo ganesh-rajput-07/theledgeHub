@@ -27,10 +27,12 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     headers: json !== undefined ? { "Content-Type": "application/json", ...rest.headers } : rest.headers,
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
-  if (response.status === 402 && typeof window !== "undefined") {
-    // Installed app: the licence session ran out. Sign in online again.
+  const method = (rest.method ?? "GET").toUpperCase();
+  if (response.status === 402 && method === "GET" && typeof window !== "undefined") {
+    // Installed app: the licence doesn't allow even reading now (not set up, locked, clock wrong).
+    // A refused change (view-and-export-only mode) is shown as an error where it happened instead.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = `/login?licence=ended&next=${encodeURIComponent(window.location.pathname)}`;
+    window.location.href = "/licence";
   }
   if (response.status === 401 && typeof window !== "undefined") {
     // Session expired: full reload to the login page so no previous user's cached data survives.

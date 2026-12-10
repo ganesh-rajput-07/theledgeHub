@@ -47,7 +47,8 @@ async function forward(request: NextRequest, ctx: { params: Promise<{ path: stri
   const body = upstream.status === 204 ? null : upstream.body;
   const response = new NextResponse(body, { status: upstream.status, headers: responseHeaders });
   if (refreshed) setSessionCookies(response, refreshed);
-  if (upstream.status === 401 || upstream.status === 402) clearSessionCookies(response);
+  // 402 = the licence doesn't allow this right now; the person stays signed in and sees the licence screen.
+  if (upstream.status === 401) clearSessionCookies(response);
   return response;
 }
 

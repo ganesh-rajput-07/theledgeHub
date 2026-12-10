@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.database.session import engine
-from app.licensing import lease as leases
+from app.licensing import gate
 from app.licensing import service as licensing
 
 settings = get_settings()
@@ -25,7 +25,9 @@ async def lifespan(_app: FastAPI):
 
         get_reranker()
     logging.getLogger("knowledgehub").info("Models loaded")
+    licensing.start_background()  # installed app only: regular licence check-ins
     yield
+    licensing.stop_background()
 
 
 app = FastAPI(
@@ -36,25 +38,20 @@ app = FastAPI(
 )
 app.include_router(api_router)
 
-# Reachable without a licence: sign-in, and the status the app needs to show "licence ended" screens.
-LICENCE_FREE = {"/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/licence/status"}
-
 
 @app.middleware("http")
 async def require_licence(request: Request, call_next):
-    """Installed app: every API call needs a valid lease. It is checked here, not only at sign-in, so a lease
-    running out mid-session stops the app until the user signs in online again."""
-    if (
-        licensing.desktop_mode()
-        and request.url.path.startswith("/api/")
-        and request.url.path not in LICENCE_FREE
-        and leases.current() is None
-    ):
-        return JSONResponse(
-            {"detail": "Your licence session has ended. Sign in again (internet needed)."},
-            status_code=402,
-            headers={"X-Licence-Code": "licence_required"},
-        )
+    """Installed app: every API call is checked against the stored licence and this computer's clock (no internet
+    needed). Rules: app/licensing/gate.py and docs/licensing-guide.md."""
+    if licensing.desktop_mode() and request.url.path.startswith("/api/"):
+        licensing.tick()
+        state = licensing.current()
+        if not gate.allowed(request.method, request.url.path, state):
+            return JSONResponse(
+                {"detail": gate.refusal_message(state), "code": state.code},
+                status_code=402,
+                headers={"X-Licence-Code": state.code},
+            )
     return await call_next(request)
 
 

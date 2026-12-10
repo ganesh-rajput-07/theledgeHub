@@ -102,6 +102,8 @@ def test_activation_needs_a_key_until_paid_and_the_owner(client, db, admin, publ
     assert claims["export_until"] - claims["access_until"] == 30 * 86400
     assert abs(claims["offline_until"] - claims["iat"] - 2 * 86400) <= 1
     assert response.json()["subscription"]["status"] == "active"
+    assert response.json()["user"] == {"email": "shah@example.com", "name": "Rakesh Shah", "role": "owner"}
+    assert master.checkin().json()["user"] is None  # only activation says who signed in
     computer = db.scalar(select(Computer))
     assert computer.machine_hash != MACHINE and computer.device_key == master.device_key
 
