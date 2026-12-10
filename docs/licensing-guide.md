@@ -10,6 +10,32 @@ _The reference for how KnowledgeHub licensing behaves. Updated with each part as
 | Licence server: renewal keys, office licences, activation, signed check-ins, admin screens | ✅ Built (this guide, sections 1–7) |
 | App on the main computer: stored licence, offline checks, clock protection, lock / export screens | ✅ Built (section 10) |
 
+## Before releasing an installer (must do)
+
+| # | Task | Why | Status |
+| --- | --- | --- | --- |
+| 1 | On the **production** licence server run `python -m app.cli generate-keys`, back up `keys/licence_private.pem` offline, and paste the printed public key into `backend/app/licensing/keys.py` → `TRUSTED_KEYS`, under its key id (`GET /api/app/v1/public-keys` shows the id) | In production the app trusts **only** keys built into the program; without this, the installed app accepts no licence at all (every computer stays on "Set up") | ☐ |
+| 2 | Test the Windows-only parts **on a real Windows PC** (list below) | They can't run on the Linux development machine, so they have no automated test yet | ☐ |
+| 3 | Build with `LICENCE_MODE=desktop`, `APP_ENV=production` and the frontend with `NEXT_PUBLIC_LICENCE_MODE=desktop`, and make these fixed in the installed build (not editable settings) | Otherwise the licence check could be switched off in a settings file (plan section 5) | ☐ with the installer |
+
+**Windows checks for task 2** (on a Windows 10/11 PC, app installed as it will be shipped):
+
+1. **Sealed device key**: set up the app; `…\storage\licence\device.key` exists and starts with `KHS1` (Windows-sealed,
+   not readable as plain text).
+2. **Copy to another PC fails**: copy the whole data folder to a second Windows PC and start the app there: it must
+   show **Set up** (the copied key and licence are useless on that machine).
+3. **Reinstall on the same PC**: reinstall; the owner sets it up again; the old installation's check-ins are refused.
+4. **Clock turned back**: use the app, then set the Windows date one day back: the app shows "date and time look
+   wrong" and allows nothing; set the date right: it works again.
+5. **Clock copies**: both `…\storage\licence\clock` and `%USERPROFILE%\.knowledgehub\clock` exist; delete or replace
+   one with an older copy and turn the clock back: still detected (the other copy counts).
+6. **Offline**: disconnect the internet: the app keeps working; after the offline limit (set it to 1 day on the
+   firm to test faster) it switches to view and export only; reconnect: back to normal within 15 minutes or with
+   **Check now**.
+7. **Machine ID**: `HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid` is read (the computer appears once in your
+   admin panel with its Windows computer name).
+8. **Sleep / hibernate** for longer than the offline limit, wake up: the offline limit is applied correctly.
+
 ---
 
 ## 1. Words used here
