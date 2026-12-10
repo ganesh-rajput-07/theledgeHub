@@ -2,19 +2,24 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { authRequest } from "@/lib/api";
-import { DESKTOP, SITE_URL } from "@/lib/licence";
+import { DESKTOP, SITE_URL, licenceStatus } from "@/lib/licence";
 
 export default function LoginPage() {
   const router = useRouter();
   const search = useSearchParams();
   const next = search.get("next");
-  const licenceEnded = search.get("licence") === "ended";
+  const justSetUp = search.get("setup") === "done";
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Installed app on a computer that isn't set up yet: the owner sets it up first.
+    if (DESKTOP) licenceStatus().then((status) => status.code === "setup" && router.replace("/setup"));
+  }, [router]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,14 +41,17 @@ export default function LoginPage() {
     <Card className="p-6">
       <form onSubmit={onSubmit} className="space-y-4">
         <h1 className="text-base font-semibold">Sign in</h1>
-        {licenceEnded && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Your licence session has ended. Sign in again to continue.
+        {justSetUp && (
+          <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+            This computer is set up. Sign in with the same email and password; from now on it works offline.
           </p>
         )}
-        {DESKTOP && (
+        {DESKTOP && !justSetUp && (
           <p className="text-sm text-slate-500">
-            Use your KnowledgeHub account. Internet is needed for a few seconds to check your licence.
+            Sign in with your account on this computer. No internet needed.{" "}
+            <Link href="/licence" className="text-indigo-600 hover:text-indigo-500">
+              Licence
+            </Link>
           </p>
         )}
         <Field label="Email">
@@ -59,7 +67,7 @@ export default function LoginPage() {
         {DESKTOP ? (
           SITE_URL && (
             <p className="text-center text-sm text-slate-500">
-              No account or forgot your password?{" "}
+              No account or forgot your password? Ask your firm&apos;s owner, or{" "}
               <a href={SITE_URL} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:text-indigo-500">
                 Visit our website
               </a>
