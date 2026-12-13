@@ -215,6 +215,8 @@ def _invoice_number(page: Page) -> list[Candidate]:
             hit = labels.find("invoice_number", cell.text)
             if hit is None:
                 continue
+            if hit.weight < 5 and not hit.rest:
+                continue  # a bare 'No.' (a table's 'S. No.' heading) names no invoice number
             text, penalty = page.value_text(r, c, hit, lambda t: _clean_invoice_number(t) is not None)
             if text:
                 top = 0.5 if row.page == 0 and page.layout.relative_y(row) < 0.5 else 0.0
@@ -261,7 +263,7 @@ class Section:
 
 _HEADER_REJECT = re.compile(
     r"^(?:'?s\b|\u2019s\b)|\border\b|\bref|\bno\b|\bdate|\bgstin|\bpan\b|\bcontact|\bmobile|"
-    r"\bphone|\bcode\b|\bsignature|\bcopy\b|\bseal",
+    r"\bphone|\bcode\b|\bid\b|\bsignature|\bcopy\b|\bseal",
     re.I,
 )
 
@@ -462,11 +464,42 @@ def _vendor_name(page: Page, sections: list[Section], first_party_row: int, vend
 # ---------------------------------------------------------------- amounts
 
 
+_TOTAL_ROW = re.compile(r"^\W*(?:(?:grand|sub)\s*-?\s*)?total\b", re.I)
+
+
+def _column_totals(page: Page, r: int) -> list[tuple[str, Candidate]]:
+    """Column totals of a table: 'Total | 1,00,000.00 | 9,000.00 | ...' under 'Taxable Value | Central Tax ...'."""
+    row = page.rows[r]
+    if not row.cells or not _TOTAL_ROW.match(row.cells[0].text):
+        return []
+    first = row.cells[0]
+    cells = list(row.cells[1:])
+    label = _TOTAL_ROW.match(first.text).group()
+    if amounts_in(first.text[len(label) :]):
+        # OCR glued the label to the first value ("Total3,15,600.00"): its number sits in the next column
+        share = len(label) / max(1, len(first.text))
+        x0 = first.x0 + share * (first.x1 - first.x0)
+        cells.insert(0, Cell(first.text[len(label) :].strip(" :"), x0, first.y0, first.x1, first.y1, first.page))
+    if sum(1 for cell in cells if amounts_in(cell.text)) < 2:
+        return []  # one figure: a labelled amount ('Total Tax Amount | 15678'), read by its label
+    out = []
+    for cell in cells:
+        values = amounts_in(cell.text)
+        if values and (header := _column_header(page, r, cell)) is not None:
+            out.append((header.field, Candidate(values[-1], header.weight + 0.5, r)))
+    return out
+
+
 def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
     found: dict[str, list[Candidate]] = {key: [] for key in AMOUNT_FIELDS}
     rows = page.rows
     for r, row in enumerate(rows):
+        by_column = _column_totals(page, r)
+        for key, cand in by_column:
+            found[key].append(cand)
         for c, cell in enumerate(row.cells):
+            if c == 0 and len(by_column) >= 2:
+                continue  # 'Sub-Total | 51 | 32898 | 5127.84 | 38025.84': each figure belongs to its column
             # the strongest amount label in this cell ("Total Taxable Value" is a subtotal, not a total)
             hits = [h for f in AMOUNT_FIELDS if (h := labels.find(f, cell.text))]
             # Weak, generic labels ("Tax", "Total", "Amount") must start the cell: "(tax included)" in a sentence
@@ -509,23 +542,6 @@ def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
                 # A bare "Total" row above the tax lines is the taxable value on many small bills.
                 found["subtotal"].append(Candidate(value, 5.5 - penalty, r))
 
-        # column totals of tables: "Total | 1,00,000.00 | 9,000.00 | ..." under "Taxable Value | Central Tax ..."
-        if row.cells and re.match(r"^\W*(?:grand\s+)?total\b", row.cells[0].text, re.I):
-            first = row.cells[0]
-            cells = list(row.cells[1:])
-            if amounts_in(re.sub(r"(?i)^\W*(?:grand\s+)?total", "", first.text)):
-                # OCR glued the label to the first value ("Total3,15,600.00"): its number sits in the next column
-                share = len(re.match(r"(?i)^\W*(?:grand\s+)?total", first.text).group()) / max(1, len(first.text))
-                x0 = first.x0 + share * (first.x1 - first.x0)
-                cells.insert(0, Cell(first.text[len("total") :].strip(), x0, first.y0, first.x1, first.y1, first.page))
-            for cell in cells:
-                values = amounts_in(cell.text)
-                if not values:
-                    continue
-                header = _column_header(page, r, cell)
-                if header is not None:
-                    found[header.field].append(Candidate(values[-1], header.weight + 0.5, r))
-
     # amount in words
     for r, row in enumerate(rows):
         joined = " ".join(c.text for c in row.cells)
@@ -553,25 +569,44 @@ def _amount_candidates(page: Page) -> dict[str, list[Candidate]]:
 _TABLE_FIELDS = ("subtotal", "tax_total", "cgst", "sgst", "igst", "cess", "total")
 
 
+def _heading_hits(page: Page, k: int, heading: Cell, r: int) -> list[labels.Hit]:
+    """Labels a column heading gives, also read together with the line below it ('Taxable' / 'Value')."""
+    texts = [heading.text]
+    if k + 1 < r:
+        for below in page.rows[k + 1].cells:
+            if below.overlaps_x(heading, 2):
+                texts += [f"{heading.text} {below.text}", heading.text + below.text]
+    hits = [h for text in texts for f in _TABLE_FIELDS if (h := labels.find(f, text)) and not h.rest]
+    if re.fullmatch(r"\W*taxable\W*", heading.text, re.I):  # a bare 'Taxable' heading: the taxable value
+        hits.append(labels.Hit("subtotal", 9.0, 0, len(heading.text), ""))
+    return hits
+
+
 def _column_header(page: Page, r: int, cell: Cell) -> labels.Hit | None:
     """The label heading the column a table-total value sits in. Overlap first; else (numbers right-aligned under
-    wide, centred headers) the header cell that starts left of the value, in the nearest header row above."""
+    wide, centred headers) the header cell that starts left of the value, in the nearest header row above.
+    Only the table's own heading block counts: the search stops at the first row of figures above it, so a
+    'SGST' line inside the items table is never taken for the heading of a summary table below."""
     best = None
-    for row in reversed(page.rows[max(0, r - 30) : r]):
-        if row.page != cell.page:
+    in_headings = False
+    for k in range(r - 1, max(-1, r - 31), -1):
+        row = page.rows[k]
+        if row.page != cell.page or (in_headings and amounts_in(row.text)):
             break
         for other in row.cells:
             if not other.overlaps_x(cell, 2):
                 continue
-            for f in _TABLE_FIELDS:
-                hit = labels.find(f, other.text)
-                if hit and not hit.rest and (best is None or hit.weight > best.weight):
+            for hit in _heading_hits(page, k, other, r):
+                if best is None or hit.weight > best.weight:
                     best = hit
+        in_headings = in_headings or any(labels.is_any_label(c.text) for c in row.cells)
     if best is not None:
         return best
     for row in reversed(page.rows[max(0, r - 30) : r]):
         if row.page != cell.page:
             break
+        if amounts_in(row.text):
+            continue  # a row of figures ('SGST | 315.00') is not a heading row
         headers = []
         for other in row.cells:
             hits = [h for f in _TABLE_FIELDS if (h := labels.find(f, other.text)) and not h.rest]
@@ -678,7 +713,7 @@ def reconcile(found: dict[str, list[Candidate]]) -> tuple[dict, dict]:
 # ---------------------------------------------------------------- place of supply and IRN
 
 
-def _place_of_supply(page: Page) -> str | None:
+def _place_of_supply(page: Page) -> tuple[str | None, float]:
     for r, row in enumerate(page.rows):
         for c, cell in enumerate(row.cells):
             hit = labels.find("place_of_supply", cell.text)
@@ -686,12 +721,32 @@ def _place_of_supply(page: Page) -> str | None:
                 continue
             text, _ = page.value_text(r, c, hit, lambda t: state_code(t) is not None)
             if text and (code := state_code(text)):
-                return place_label(code)
-    return None
+                return place_label(code), 0.85
+    # No 'Place of Supply' printed: the state in the consignee's block (goods are supplied where they are
+    # delivered), else the buyer's ('State Name : Karnataka, Code : 29'): the lines under the block's heading,
+    # in its column, up to the next heading.
+    sections = _sections(page)
+    for role in ("consignee", "buyer"):
+        for section in [x for x in sections if x.role == role]:
+            heading = section.cell
+            for r in range(section.row + 1, min(len(page.rows), section.row + 9)):
+                row = page.rows[r]
+                if row.page != heading.page or any(x.row == r for x in sections):
+                    break
+                for cell in [c for c in row.cells if heading.x0 - 15 <= c.x0 < heading.x0 + 150]:
+                    if not re.match(r"^\W*state\b(?!\s*code\s*$)", cell.text, re.I):
+                        continue
+                    rest = re.sub(r"(?i)^\W*state(?:\s*name)?\s*[:\-]?", "", cell.text)
+                    following = [c.text for c in row.cells if c.x0 > cell.x0][:1]
+                    for text in (rest, *following):
+                        if text.strip() and (code := state_code(text)) is not None:
+                            return place_label(code), 0.7
+    return None, 0.0
 
 
 def _irn(page: Page) -> str | None:
-    compact = re.sub(r"[\s|]", "", page.layout.text)
+    joined = re.sub(r"(?<=[0-9a-f])-\s*\n\s*(?=[0-9a-f])", "", page.layout.text)  # wrapped at a hyphen
+    compact = re.sub(r"[\s|]", "", joined)
     match = re.search(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", compact)
     return match.group() if match else None
 
@@ -745,7 +800,7 @@ def read(source: Source) -> Reading:
     for key, value in amount_values.items():
         put(key, value, amount_conf[key])
 
-    put("place_of_supply", _place_of_supply(page), 0.85)
+    put("place_of_supply", *_place_of_supply(page))
     _split_tax(reading)
     put("irn", _irn(page), 0.8)
 
