@@ -15,23 +15,44 @@ _COLUMNS = {
         r"^\W*(?:gst|tax)\s*%|^\W*rate\s*of\s*(?:gst|tax)|^\W*%\s*(?:gst|tax)",
         re.I,
     ),
-    "cgst_rate": re.compile(r"^\W*(?:cgst|c\.g\.s\.t\.?)\s*(?:%|rate)", re.I),
-    "sgst_rate": re.compile(r"^\W*(?:sgst|utgst|s\.g\.s\.t\.?)\s*(?:%|rate)", re.I),
+    "cgst_rate": re.compile(r"^\W*(?:cgst|c\.g\.s\.t\.?|central\s*tax)\s*(?:%|rate)", re.I),
+    "sgst_rate": re.compile(r"^\W*(?:sgst|utgst|s\.g\.s\.t\.?|state\s*tax)\s*(?:%|rate)", re.I),
+    # Tax amounts per line ("CGST Amount", "GST Amt."): their own columns, never the line's amount.
+    "tax_amount": re.compile(
+        r"^\W*(?:c|s|i|ut)?gst\s*(?:amt|amount)|^\W*(?:central|state|integrated)?\s*tax\s*(?:amt|amount)", re.I
+    ),
+    # A bare "GST" / "Tax" / "CGST" column: a percentage under it is the line's rate, anything else a tax amount.
+    "tax": re.compile(r"^\W*(?:(?:c|s|i|ut)?gst|tax|central\s*tax|state\s*tax|integrated\s*tax)\W*$", re.I),
     "hsn": re.compile(r"^\W*(?:hsn|sac|hsn\s*/\s*sac|hsn\s*code|sac\s*code)\b", re.I),
     "qty": re.compile(r"^\W*(?:qty|quantity|nos|pcs|units?)\b", re.I),
     "rate": re.compile(r"^\W*(?:rate|price|unit\s*price|rate\s*per|mrp|unit\s*rate|rate\s*\(rs)", re.I),
     # Its own column, so a discount figure is never taken for the rate or the amount beside it.
     "discount": re.compile(r"^\W*(?:disc(?:ount)?\b|disc\.|less\s*:?\s*disc)", re.I),
-    "amount": re.compile(
-        r"^\W*(?:amount|amt|value|total|taxable\s*(?:value|amount)|net\s*amount|line\s*total)\b", re.I
-    ),
+    "taxable": re.compile(r"^\W*taxable\b", re.I),
+    "amount": re.compile(r"^\W*(?:amount|amt|value|net\s*amount)\b", re.I),
+    "total": re.compile(r"^\W*(?:total|line\s*total)\b", re.I),
     "description": re.compile(
         r"^\W*(?:description|particulars|item|items|product|goods|services|name\s+of|"
         r"description\s+of|details)\b",
         re.I,
     ),
 }
-_ORDER = ("gst_rate", "cgst_rate", "sgst_rate", "hsn", "qty", "discount", "rate", "amount", "description")
+_ORDER = (
+    "gst_rate",
+    "cgst_rate",
+    "sgst_rate",
+    "tax_amount",
+    "tax",
+    "hsn",
+    "qty",
+    "discount",
+    "rate",
+    "taxable",
+    "amount",
+    "total",
+    "description",
+)
+_AMOUNT_KINDS = ("taxable", "amount", "total")  # the line's amount: the taxable value when printed, else "Amount"
 _STOP = re.compile(
     r"^\W*(?:sub\s*-?\s*total|total|grand|taxable|amount\s+chargeable|add\s*:|less\s*:|cgst|sgst|"
     r"igst|output|round|e\.?\s*&\s*o\.?e|declaration|in\s+words|rupees|inr\b|bank|terms|note)",
@@ -48,33 +69,83 @@ def _kind(text: str) -> str | None:
     return None
 
 
-def _header(row: Row) -> dict[str, Cell] | None:
-    columns: dict[str, Cell] = {}
-    for cell in row.cells:
-        kind = _kind(cell.text)
-        if kind and kind not in columns:
-            columns[kind] = cell
-    if "description" in columns and "amount" in columns and len(columns) >= 3:
+def _header(row: Row) -> list[tuple[str | None, Cell]] | None:
+    """The row's header cells with their kinds (None: a column we don't read, such as Sr. No. or UOM; it is kept
+    so its values are never taken for a neighbouring column). None when the row isn't an items header."""
+    columns = [(_kind(cell.text), cell) for cell in row.cells]
+    kinds = {kind for kind, _ in columns if kind}
+    if "description" in kinds and kinds & set(_AMOUNT_KINDS) and len(kinds) >= 3:
         return columns
     return None
 
 
-def _column_of(cell: Cell, columns: dict[str, Cell]) -> str | None:
-    """The header column this cell sits under: most horizontal overlap, else the nearest header (numbers are
-    right-aligned under centred headers, so their right edges are compared)."""
-    numeric = bool(re.fullmatch(r"[\d,.\s%/-]+", cell.text))
-    best, best_score = None, float("-inf")
-    for kind, header in columns.items():
-        overlap = min(cell.x1, header.x1) - max(cell.x0, header.x0)
-        if overlap > 0:
-            score = overlap
-        elif numeric:
-            score = -abs(cell.x1 - header.x1)
-        else:
-            score = -abs((cell.x0 + cell.x1) / 2 - (header.x0 + header.x1) / 2)
-        if score > best_score:
-            best, best_score = kind, score
-    return best
+def _words(cell: Cell) -> list[Cell]:
+    """A header cell's words with estimated positions ('RateAmount Rate Amount' over three columns)."""
+    text = re.sub(r"(?<=[a-z.])(?=[A-Z])", " ", cell.text)
+    width = (cell.x1 - cell.x0) / max(1, len(text))
+    out, position = [], 0
+    for word in text.split():
+        start = text.index(word, position)
+        position = start + len(word)
+        out.append(Cell(word, cell.x0 + start * width, cell.y0, cell.x0 + position * width, cell.y1, cell.page))
+    return out
+
+
+def _joined_kind(parent: str, child: str) -> str | None:
+    """Kind of a two-line heading: 'Taxable' over 'Value', or a word OCR split in two ('Amou' / 'nt')."""
+    return _kind(f"{parent} {child}") or _kind(parent + child)
+
+
+def _gap(word: Cell, heading: Cell) -> float:
+    """Horizontal distance from a word's centre to a heading (0 when the centre is under it)."""
+    centre = (word.x0 + word.x1) / 2
+    if heading.x0 - 4 <= centre <= heading.x1 + 4:
+        return 0.0
+    return min(abs(centre - heading.x0), abs(centre - heading.x1))
+
+
+def _with_second_line(columns: list[tuple[str | None, Cell]], row: Row) -> list[tuple[str | None, Cell]]:
+    """Headings printed on two lines: each word of the second line belongs to the heading above it. One word
+    completes that heading ('Product' / 'Description'); several split it into sub-columns ('CGST' over 'Rate' and
+    'Amount', 'GST' over '%' and 'Amt.')."""
+    children: dict[int, list[Cell]] = {}
+    for word in [w for cell in row.cells for w in _words(cell)]:
+        index = min(range(len(columns)), key=lambda i, w=word: _gap(w, columns[i][1]))
+        if _gap(word, columns[index][1]) <= 30:
+            children.setdefault(index, []).append(word)
+    out: list[tuple[str | None, Cell]] = []
+    for index, (kind, parent) in enumerate(columns):
+        words = children.get(index, [])
+        if len(words) <= 1:
+            joined = _joined_kind(parent.text, words[0].text) if words else None
+            text = f"{parent.text} {words[0].text}" if words else parent.text
+            out.append((joined or kind, Cell(text, parent.x0, parent.y0, parent.x1, parent.y1, parent.page)))
+            continue
+        for word in words:
+            text = f"{parent.text} {word.text}"
+            cell = Cell(text, word.x0, parent.y0, word.x1, word.y1, word.page)
+            out.append((_joined_kind(parent.text, word.text), cell))
+    return out
+
+
+def _column_of(cell: Cell, columns: list[tuple[str | None, Cell]]) -> str | None:
+    """The header column this cell sits under: the one it overlaps most (a real overlap, not a touching edge).
+    Otherwise numbers go to the nearest right edge (right-aligned under centred headers) and text to the
+    description (left-aligned under a centred heading), else to the nearest heading."""
+    best, best_share = None, 0.0
+    for kind, heading in columns:
+        overlap = min(cell.x1, heading.x1) - max(cell.x0, heading.x0)
+        share = overlap / max(1.0, min(cell.x1 - cell.x0, heading.x1 - heading.x0))
+        if share > best_share:
+            best, best_share = kind, share
+    if best_share >= 0.4:
+        return best
+    if re.fullmatch(r"[\d,.\s%/-]+", cell.text):
+        return min(columns, key=lambda item: abs(cell.x1 - item[1].x1))[0]
+    if any(k == "description" for k, _ in columns) and re.search(r"[A-Za-z]", cell.text):
+        return "description"
+    centre = (cell.x0 + cell.x1) / 2
+    return min(columns, key=lambda item: abs(centre - (item[1].x0 + item[1].x1) / 2))[0]
 
 
 def _split_numbers(cell: Cell) -> list[Cell]:
@@ -94,12 +165,19 @@ def _split_numbers(cell: Cell) -> list[Cell]:
 def _number(text: str, precise: bool = False) -> float | None:
     """The number in a cell, units dropped. `precise` keeps every decimal (quantities like 0.125 kg, rates like
     41.1856); amounts are rounded to paise."""
-    cleaned = re.sub(r"(?i)\b(?:nos?|pcs|kgs?|mtrs?|units?|ltrs?|sets?|bags?|boxes?)\b\.?", "", text)
+    cleaned = re.sub(r"(?i)\b(?:nos?|pcs|kgs?|mtrs?|units?|ltrs?|sets?|bags?|box(?:es)?|pkts?)\b\.?", "", text)
     if not re.search(r"\d", cleaned):
         return None
     if precise and (match := re.search(r"\d[\d,]*(?:\.\d+)?", cleaned)):
         return float(match.group().replace(",", ""))
     return parse_amount(cleaned)
+
+
+def _is_heading_line(row: Row) -> bool:
+    """A header's second line: short words, no figures ('Rate | Amount', '% | Amt.')."""
+    return all(not re.search(r"\d", c.text) and len(c.text) <= 30 for c in row.cells) and not _STOP.match(
+        row.cells[0].text
+    )
 
 
 def read_items(rows: list[Row]) -> list[dict]:
@@ -111,6 +189,12 @@ def read_items(rows: list[Row]) -> list[dict]:
             r += 1
             continue
         r += 1
+        if r < len(rows) and rows[r].page == rows[r - 1].page and _is_heading_line(rows[r]):
+            columns = _with_second_line(columns, rows[r])
+            r += 1
+        kinds = {kind for kind, _ in columns}
+        amount_kind = next(kind for kind in _AMOUNT_KINDS if kind in kinds)
+        discount_percent = any(kind == "discount" and "%" in cell.text for kind, cell in columns)
         while r < len(rows):
             row = rows[r]
             first = row.cells[0].text
@@ -128,22 +212,20 @@ def read_items(rows: list[Row]) -> list[dict]:
             item: dict = {}
             for cell in [part for c in row.cells for part in _split_numbers(c)]:
                 kind = _column_of(cell, columns)
-                if kind is None:
-                    continue
                 if kind == "description":
                     item["description"] = (item.get("description", "") + " " + cell.text).strip()
                 elif kind == "hsn":
                     if digits := re.search(r"\b(\d{4,8})\b", cell.text):
                         item["hsn"] = digits.group(1)
-                elif kind in ("gst_rate", "cgst_rate", "sgst_rate"):
+                elif kind in ("gst_rate", "cgst_rate", "sgst_rate") or (kind == "tax" and "%" in cell.text):
                     if match := _PERCENT.search(cell.text) or re.search(r"(\d{1,2}(?:\.\d{1,2})?)", cell.text):
-                        item[kind] = float(match.group(1))
+                        item["gst_rate" if kind == "tax" else kind] = float(match.group(1))
                 elif kind == "discount":
                     if (value := _number(cell.text.replace("%", ""))) is not None:
-                        percent = "%" in cell.text or "%" in columns["discount"].text
-                        item["discount_pct" if percent else "discount"] = value
-                elif (value := _number(cell.text, precise=kind in ("qty", "rate"))) is not None:
-                    item[kind] = value
+                        item["discount_pct" if discount_percent or "%" in cell.text else "discount"] = value
+                elif kind in ("qty", "rate") or kind == amount_kind:
+                    if (value := _number(cell.text, precise=kind in ("qty", "rate"))) is not None:
+                        item["amount" if kind == amount_kind else kind] = value
             if "description" in item and not item.get("hsn"):
                 if found := _HSN_IN_TEXT.search(item["description"]):
                     item["hsn"] = found.group(1) or found.group(2)
@@ -153,7 +235,8 @@ def read_items(rows: list[Row]) -> list[dict]:
                     item["gst_rate"] = item["cgst_rate"] + item.get("sgst_rate", item["cgst_rate"])
                 item.pop("cgst_rate", None)
                 item.pop("sgst_rate", None)
-                items.append(item)
+                if item["amount"] or item.get("qty") or item.get("rate"):  # empty 'Freight 0' rows of a template
+                    items.append(item)
             elif items and item.get("description") and len(item) == 1:
                 items[-1]["description"] += " " + item["description"]  # wrapped description line
             r += 1
