@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KnowledgeHub AI · Demo</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  .slide { width: 1280px; height: 720px; position: relative; overflow: hidden; page-break-after: always; padding: 56px 72px 0; }
+  .slide:last-child { page-break-after: auto; }
+  .slide h2 { font-size: 44px; line-height: 1.1; margin: 10px 0 10px; }
+  .slide .sub { font-size: 21px; color: var(--muted); }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 26px; display: flex; justify-content: space-between;
+    font-size: 13px; color: var(--faint); }
+  .foot b { color: var(--ink); font-weight: 700; }
+  .body { position: absolute; left: 72px; right: 72px; top: 214px; bottom: 70px; display: flex; gap: 40px; }
+  .body .media { flex: 1.45; }
+  .body .side { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .points { border-left: 5px solid var(--indigo); padding: 4px 0 4px 22px; display: flex; flex-direction: column; gap: 18px; }
+  .points div { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .points > div > span { display: block; font-size: 17px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .callout { font-size: 18px; line-height: 1.45; color: var(--text); }
+
+  /* Cover and closing */
+  .dark { background: #0b1120; color: #cbd5e1; }
+  .dark::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--indigo); }
+  .dark .eyebrow { color: #a5b4fc; }
+  .cover h1 { font-size: 72px; line-height: 1.08; color: #fff; margin: 120px 0 34px; letter-spacing: -.03em; }
+  .cover h1 em { font-style: normal; color: #a5b4fc; }
+  .cover p { font-size: 22px; line-height: 1.55; max-width: 560px; }
+  .cover .who { position: absolute; left: 72px; bottom: 64px; font-size: 18px; color: #fff; font-weight: 700; }
+  .cover .who span { color: #94a3b8; font-weight: 400; }
+  .cover .media { position: absolute; right: 64px; top: 84px; width: 520px; height: 552px; }
+
+  /* Grids */
+  .cards { display: grid; gap: 22px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 24px 26px; background: #fff; }
+  .card .n { width: 38px; height: 38px; border-radius: 19px; background: var(--indigo-soft); color: var(--indigo);
+    font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .card h3 { font-size: 22px; margin-bottom: 8px; }
+  .card p { font-size: 17px; line-height: 1.5; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .flow .card { padding: 20px 18px; }
+  .flow .card .n { font-size: 15px; }
+  .flow .card.hi { border: 2px solid var(--indigo); background: var(--indigo-soft); }
+  .note { font-size: 18px; color: var(--text); line-height: 1.5; }
+  .ask { margin-top: 26px; font-size: 20px; color: var(--indigo-dark); background: var(--indigo-soft); border-radius: 12px; padding: 18px 24px; }
+  table.kv { width: 100%; border-collapse: collapse; font-size: 18px; }
+  table.kv td { padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+  table.kv td:first-child { width: 190px; font-weight: 700; color: var(--ink); }
+  .two { display: flex; gap: 26px; height: 100%; }
+  .two > div { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .two .cap { font-size: 15px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="slide dark cover">
+  <div class="eyebrow">For CA firms · Surat</div>
+  <h1>Client bills in.<br><em>Checked data out.</em></h1>
+  <p>KnowledgeHub AI reads your clients' purchase bills, checks every figure against your rules, and gives your team one review screen where nothing goes out unapproved.</p>
+  <div class="media frame"><img class="shot" src="../screenshots/focused/c03-wrong-total.png" alt=""></div>
+  <div class="who">Ganesh Rajput <span>· KnowledgeHub AI · +91 90235 84367</span></div>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide">
+  <div class="eyebrow">The month-end reality</div>
+  <h2>Every month, for every client</h2>
+  <div class="sub">What we hear from CA offices in Surat:</div>
+  <div class="cards" style="grid-template-columns: repeat(4, 1fr); margin-top: 40px;">
+    <div class="card"><div class="n">1</div><h3>Bills arrive everywhere</h3><p>WhatsApp photos, emails, PDFs and paper, mostly in the last week of the month.</p></div>
+    <div class="card"><div class="n">2</div><h3>Typed in by hand</h3><p>Vendor, GSTIN, invoice number, every line and every tax amount, client after client.</p></div>
+    <div class="card"><div class="n">3</div><h3>Mistakes found late</h3><p>Totals that don't add up, a misread GSTIN, the same bill entered twice and credit claimed twice.</p></div>
+    <div class="card"><div class="n">4</div><h3>Deadlines don't move</h3><p>GSTR-1 on the 11th, GSTR-3B on the 20th, and no record of who changed which figure.</p></div>
+  </div>
+  <div class="ask"><b style="color:var(--indigo-dark)">Question for you:</b> how many staff hours went into purchase bills last month?</div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>2</span></div>
+</section>
+
+<!-- 3 · How it works -->
+<section class="slide">
+  <div class="eyebrow">How it works</div>
+  <h2>One flow, in one place</h2>
+  <div class="sub">Each client is its own workspace. Originals are never changed. Every action is recorded.</div>
+  <div class="flow" style="margin-top: 44px;">
+    <div class="card"><div class="n">01</div><h3>Upload</h3><p>PDFs, scans, WhatsApp photos; merge and split</p></div>
+    <div class="card"><div class="n">02</div><h3>Read</h3><p>Every field and every line item, filled in</p></div>
+    <div class="card hi"><div class="n">03</div><h3>Check</h3><p>Totals, GST, duplicates and your own rules</p></div>
+    <div class="card hi"><div class="n">04</div><h3>Review</h3><p>Unsure fields marked; fix with the bill beside you</p></div>
+    <div class="card"><div class="n">05</div><h3>Approve</h3><p>Errors block approval; nothing leaves unchecked</p></div>
+    <div class="card"><div class="n">06</div><h3>Export</h3><p>Excel, CSV or JSON in your own column format</p></div>
+  </div>
+  <p class="note" style="margin-top: 34px;"><b>Check</b> and <b>Review</b> are where we're different: your rules decide what gets flagged, the reviewer only looks at what needs a human, and every correction is recorded.</p>
+  <div class="foot"><b>KnowledgeHub AI</b><span>3</span></div>
+</section>
+
+<!-- 4 · Upload -->
+<section class="slide">
+  <div class="eyebrow">Upload</div>
+  <h2>Upload anything, even WhatsApp photos</h2>
+  <div class="sub">Drop in a whole month at once. Photos become upright PDFs and are read automatically.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/v2/v2-whatsapp-photo.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>PDFs, scans, photos, DOCX<span>JPG and PNG straight from WhatsApp, many files at once</span></div>
+        <div>Same file twice? Told at upload<span>a re-sent bill is spotted before anyone works on it</span></div>
+        <div>Live status<span>Queued → Processing → Ready, with the reason if a file fails</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>4</span></div>
+</section>
+
+<!-- 5 · Read -->
+<section class="slide">
+  <div class="eyebrow">Read</div>
+  <h2>Every field, every line item</h2>
+  <div class="sub">A reader built for Indian GST invoices. No AI subscription needed.</div>
+  <div class="body">
+    <div class="media" style="flex:1.2">
+      <table class="kv">
+        <tr><td>Parties</td><td>Vendor and buyer names and GSTINs, place of supply</td></tr>
+        <tr><td>Invoice</td><td>Invoice number, date, IRN</td></tr>
+        <tr><td>Amounts</td><td>Taxable value, CGST, SGST/UTGST, IGST, round-off, total</td></tr>
+        <tr><td>Line items</td><td>Description, HSN/SAC, quantity, rate, GST %, amount</td></tr>
+        <tr><td>E-invoices</td><td>The signed QR code is read, so GSTINs, number, date and total come out exact</td></tr>
+      </table>
+    </div>
+    <div class="side">
+      <div class="points">
+        <div>Learns each supplier<span>approved bills teach it where each vendor prints each figure</span></div>
+        <div>Handles scans and photos<span>skewed pages straightened, OCR slips in GSTINs repaired</span></div>
+        <div>AI optional<span>connect your own AI key only if you want it to fill rare gaps</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>5</span></div>
+</section>
+
+<!-- 6 · Wrong total -->
+<section class="slide">
+  <div class="eyebrow">Checks</div>
+  <h2>A wrong total, caught before the books</h2>
+  <div class="sub">The numbers on this bill don't add up, and the reviewer sees it at once.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/focused/c03-wrong-total.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Totals checked<span>taxable value + tax + round-off must equal the total</span></div>
+        <div>GSTINs checked<span>format and check digit catch OCR slips like 0 for O</span></div>
+        <div>Round-off understood<span><span class="rupee">₹</span>1 rounding is a note, not an error</span></div>
+      </div>
+      <div class="callout" style="margin-top:auto"><b><span class="rupee">₹</span>100 difference</b>Subtotal + tax = 2,81,351.48 but the bill says 2,81,451.48.</div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>6</span></div>
+</section>
+
+<!-- 7 · GST and line checks -->
+<section class="slide">
+  <div class="eyebrow">GST checks</div>
+  <h2>Every line and every tax rate checked</h2>
+  <div class="sub">The mistakes that cost input credit, found while the bill is still on screen.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/v2/v2-line-items.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Quantity × rate = amount<span>on every line, with discounts and tax-inclusive prices understood</span></div>
+        <div>Right GST, right split<span>CGST + SGST within the state, IGST across states, rates per item</span></div>
+        <div>Lines add up<span>items must match the taxable value on the bill</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>7</span></div>
+</section>
+
+<!-- 8 · Duplicates -->
+<section class="slide">
+  <div class="eyebrow">Duplicates</div>
+  <h2>The same bill twice? Caught, even as a photo</h2>
+  <div class="sub">The client sent this invoice as a PDF, and again on WhatsApp.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/focused/c04-duplicate.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Same vendor GSTIN + invoice no.<span>works across PDFs, scans and photos</span></div>
+        <div>Same file uploaded again<span>flagged at upload, before any work is done</span></div>
+        <div>Blocks approval<span>until someone decides which copy to keep</span></div>
+      </div>
+      <div class="callout" style="margin-top:auto"><b>Credit claimed twice</b>Duplicates are the costliest mistake to find late.</div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>8</span></div>
+</section>
+
+<!-- 9 · Please check -->
+<section class="slide">
+  <div class="eyebrow">Review</div>
+  <h2>Your team checks only what's unsure</h2>
+  <div class="sub">Each field shows how sure the reader is, and exactly where on the page it came from.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/v2/v2-review-check.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>"Please check"<span>unsure fields are marked in amber; the rest can be trusted at a glance</span></div>
+        <div>See the source<span>click a field to see the printed text and its page</span></div>
+        <div>Bill and data side by side<span>no switching between windows</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>9</span></div>
+</section>
+
+<!-- 10 · Rules per client -->
+<section class="slide">
+  <div class="eyebrow">Your rules</div>
+  <h2>Your checks, set per client</h2>
+  <div class="sub">Switch on what matters for each client; choose Error (blocks approval) or Warning.</div>
+  <div class="body">
+    <div class="two">
+      <div><div class="frame" style="flex:1"><img class="shot" src="../screenshots/focused/c05-rules.png" alt=""></div><div class="cap">Rules for one client, each with its own setting.</div></div>
+      <div><div class="frame" style="flex:1"><img class="shot" src="../screenshots/focused/c07-wrong-client.png" alt=""></div><div class="cap">Right client name, wrong GSTIN: flagged, because input credit needs the client's GSTIN.</div></div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>10</span></div>
+</section>
+
+<!-- 11 · Custom rules -->
+<section class="slide">
+  <div class="eyebrow">Custom rules</div>
+  <h2>Add your own rules, no code</h2>
+  <div class="sub">If [field] [condition] [value] → Error or Warning, with your own message.</div>
+  <div class="body">
+    <div class="media frame" style="flex:1.2"><img class="shot" src="../screenshots/focused/c06-custom-rule.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Partner sign-off<span>if Total is greater than 1,00,000 → Warning</span></div>
+        <div>Credit needs buyer GSTIN<span>if Buyer GSTIN is empty → Error</span></div>
+        <div>Old bills<span>if Invoice date is before 01-04-2026 → Warning</span></div>
+      </div>
+      <div class="ask" style="margin-top:auto; font-size:18px">What's one check your seniors always do? We'll add it in the demo.</div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>11</span></div>
+</section>
+
+<!-- 12 · Review queue -->
+<section class="slide">
+  <div class="eyebrow">Approve or reject</div>
+  <h2>A clear queue, nothing forgotten</h2>
+  <div class="sub">Filter by what needs work; approve when there are no errors, or reject with a reason.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/v2/v2-review-queue.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Needs review · Exceptions<span>failed reads, rejected bills and bills blocked by an error, in one list</span></div>
+        <div>Approve only when clean<span>warnings are allowed; errors block approval</span></div>
+        <div>Reject with a reason<span>rejected bills are never exported</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>12</span></div>
+</section>
+
+<!-- 13 · Vendors -->
+<section class="slide">
+  <div class="eyebrow">Vendors</div>
+  <h2>Every supplier, by GSTIN</h2>
+  <div class="sub">Built automatically from your approved bills.</div>
+  <div class="body">
+    <div class="media frame"><img class="shot" src="../screenshots/v2/v2-vendors.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Invoices and totals<span>invoice count, approved total and last bill for each supplier</span></div>
+        <div>All the names it used<span>one GSTIN, many printed names; choose the one you want</span></div>
+        <div>Gets better with use<span>each supplier's layout is remembered from approved bills</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>13</span></div>
+</section>
+
+<!-- 14 · Export -->
+<section class="slide">
+  <div class="eyebrow">Export</div>
+  <h2>Clean data, in your own format</h2>
+  <div class="sub">Only approved bills, with real numbers and dates that sum and sort straight away.</div>
+  <div class="body">
+    <div class="media frame" style="flex:1.3"><img class="shot" src="../screenshots/v2/v2-export.png" alt=""></div>
+    <div class="side">
+      <div class="points">
+        <div>Excel, CSV or JSON<span>numbers and dates that sum and sort straight away</span></div>
+        <div>Your own column templates<span>your columns, your order, your headings, e.g. a Tally import sheet</span></div>
+        <div>Line items included<span>a line-items sheet, or one row per line</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>14</span></div>
+</section>
+
+<!-- 15 · Also included -->
+<section class="slide">
+  <div class="eyebrow">Also included</div>
+  <h2>Everything around the bills</h2>
+  <div class="sub">No extra software for your team to learn.</div>
+  <div class="cards" style="grid-template-columns: repeat(3, 1fr); margin-top: 34px;">
+    <div class="card" style="padding:0; overflow:hidden"><div style="height:210px; background:var(--panel); border-bottom:1px solid var(--line)"><img class="shot" src="../screenshots/focused/c09-page-tools.png" alt=""></div><div style="padding:18px 22px"><h3>PDF tools</h3><p>Merge, one document per page, keep pages, rotate. Originals never change.</p></div></div>
+    <div class="card" style="padding:0; overflow:hidden"><div style="height:210px; background:var(--panel); border-bottom:1px solid var(--line)"><img class="shot" src="../screenshots/focused/c10-research.png" alt=""></div><div style="padding:18px 22px"><h3>Ask your documents</h3><p>Plain-language questions, answered only from the client's documents, with the source page.</p></div></div>
+    <div class="card" style="padding:0; overflow:hidden"><div style="height:210px; background:var(--panel); border-bottom:1px solid var(--line)"><img class="shot" src="../screenshots/focused/c11-activity.png" alt=""></div><div style="padding:18px 22px"><h3>Every action recorded</h3><p>Logins, uploads, corrections (old → new), approvals and exports, with time and user.</p></div></div>
+  </div>
+  <p class="note" style="margin-top:24px">Each firm and each client is fully separated. Roles: owner, admin, member. AI keys, if you use any, are encrypted and never shown again.</p>
+  <div class="foot"><b>KnowledgeHub AI</b><span>15</span></div>
+</section>
+
+<!-- 16 · Next -->
+<section class="slide">
+  <div class="eyebrow">Next, with you</div>
+  <h2>What we're building next</h2>
+  <div class="sub">You decide the order. Which would save your office the most time?</div>
+  <div class="cards" style="grid-template-columns: repeat(3, 1fr); margin-top: 44px;">
+    <div class="card"><div class="n">1</div><h3>Tally export</h3><p>Tally-importable purchase vouchers, with ledger mapping remembered per client.</p></div>
+    <div class="card"><div class="n">2</div><h3>GSTR-2B reconciliation</h3><p>Matched · amount differs · missing in 2B (credit at risk) · missing in books.</p></div>
+    <div class="card"><div class="n">3</div><h3>Collect bills faster</h3><p>WhatsApp and email inbox, a monthly checklist per client, automatic reminders.</p></div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>16</span></div>
+</section>
+
+<!-- 17 · Pilot -->
+<section class="slide">
+  <div class="eyebrow">Founding-firm pilot</div>
+  <h2>Try it on your own bills, at no charge</h2>
+  <div class="sub">Two weeks. Your data. A clear measure of success.</div>
+  <div class="body" style="top: 200px">
+    <div class="media" style="flex:1.35">
+      <table class="kv">
+        <tr><td>Duration</td><td>2 weeks</td></tr>
+        <tr><td>Scope</td><td>Your real purchase bills, up to 300</td></tr>
+        <tr><td>We do</td><td>Set up your clients, rules and team; support you in person in Surat</td></tr>
+        <tr><td>Success means</td><td>Less time per bill than today, measured before we start, and accuracy reported field by field on your own bills</td></tr>
+        <tr><td>You give</td><td>Weekly feedback, and a testimonial if it works</td></tr>
+        <tr><td>Price</td><td><b style="color:var(--green)">No charge for founding firms</b></td></tr>
+      </table>
+    </div>
+    <div class="side">
+      <div class="card" style="background:var(--indigo-soft); border-color:var(--indigo-line); margin-top:4px">
+        <div class="eyebrow" style="margin-bottom:10px">First step</div>
+        <p style="font-size:20px; color:var(--indigo-dark); line-height:1.5">Share 50–100 of last month's purchase bills. We'll show you the results on your own data.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>KnowledgeHub AI</b><span>17</span></div>
+</section>
+
+<!-- 18 · Thank you -->
+<section class="slide dark cover">
+  <div class="eyebrow">KnowledgeHub AI</div>
+  <h1>Thank you.<br><em>Let's try it on your bills.</em></h1>
+  <p style="font-size:24px; color:#fff; font-weight:700">Ganesh Rajput</p>
+  <p>+91 90235 84367 (call or WhatsApp)<br>grt7045@gmail.com</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* Shared look for the customer documents: the app's font (Geist) and colours (indigo + slate). */
+@font-face { font-family: Geist; font-weight: 100 900; src: url(fonts/geist-latin.woff2) format("woff2"); }
+@font-face { font-family: Geist; font-weight: 100 900; src: url(fonts/geist-latin-ext.woff2) format("woff2");
+  unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1EFF; }
+
+:root {
+  --indigo: #4f46e5; --indigo-dark: #3730a3; --indigo-soft: #eef2ff; --indigo-line: #c7d2fe;
+  --ink: #0f172a; --text: #334155; --muted: #64748b; --faint: #94a3b8; --line: #e2e8f0; --panel: #f8fafc;
+  --amber: #d97706; --amber-soft: #fffbeb; --red: #dc2626; --green: #059669; --green-soft: #ecfdf5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Geist, "DejaVu Sans", Arial, sans-serif; color: var(--text); background: #fff; }
+.rupee { font-family: "DejaVu Sans", Geist, sans-serif; }
+
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--indigo); }
+h1, h2, h3 { color: var(--ink); letter-spacing: -.02em; }
+strong { color: var(--ink); }
+.muted { color: var(--muted); }
+.shot { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top center; }
+.frame { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08); }
+.callout { border-left: 5px solid var(--amber); background: var(--amber-soft); border-radius: 10px; padding: 14px 18px; }
+.callout b { color: #b45309; display: block; margin-bottom: 4px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.tag.err { background: #fef2f2; color: var(--red); }
+.tag.warn { background: var(--amber-soft); color: #b45309; }
+.tag.opt { background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+.tag.new { background: var(--green-soft); color: var(--green); }

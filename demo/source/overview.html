@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KnowledgeHub AI · Overview &amp; pilot proposal</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  @page { size: A4; margin: 0; }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; padding: 16mm 17mm 0; }
+  .page:last-child { page-break-after: auto; }
+  .foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; display: flex; justify-content: space-between;
+    font-size: 9pt; color: var(--faint); border-top: 1px solid var(--line); padding-top: 3mm; }
+  h1 { font-size: 30pt; line-height: 1.1; margin: 3mm 0 2mm; }
+  h2 { font-size: 16pt; margin: 7mm 0 3mm; }
+  p, li, td { font-size: 10.5pt; line-height: 1.5; }
+  .lead { font-size: 14pt; color: var(--muted); }
+  .oneline { background: var(--indigo-soft); border-left: 5px solid var(--indigo); border-radius: 8px; padding: 4mm 5mm; margin-top: 5mm; }
+  .oneline b { color: var(--indigo-dark); display: block; font-size: 9.5pt; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1mm; }
+  ul { padding-left: 5mm; } li { margin-bottom: 1.5mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 9pt; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+    padding: 2mm 3mm; border-bottom: 2px solid var(--line); }
+  td { padding: 2.2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.k { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .figure { margin-top: 4mm; }
+  .figure .frame { height: 80mm; }
+  .figure.tall .frame { height: 118mm; }
+  .cap { font-size: 9pt; color: var(--muted); text-align: center; margin-top: 2mm; font-style: italic; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .grid2 .frame { height: 62mm; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 4mm 5mm; }
+  .box h3 { font-size: 11.5pt; margin-bottom: 1.5mm; }
+  .box p { font-size: 10pt; color: var(--text); }
+  .first { background: var(--indigo); color: #fff; border-radius: 10px; padding: 5mm 6mm; margin-top: 5mm; }
+  .first b { color: #fff; } .first p { font-size: 12pt; }
+  .compact td, .compact th { padding-top: 1.5mm; padding-bottom: 1.5mm; font-size: 9.8pt; line-height: 1.4; }
+  .compact h2 { margin: 5mm 0 2mm; }
+  .contact { margin-top: 6mm; font-size: 11pt; }
+</style>
+</head>
+<body>
+
+<!-- Page 1 -->
+<section class="page">
+  <div class="eyebrow">For CA firms · Surat</div>
+  <h1>KnowledgeHub AI</h1>
+  <div class="lead">Client bills in. Checked data out.</div>
+
+  <div class="figure tall">
+    <div class="frame"><img class="shot" src="../screenshots/focused/c03-wrong-total.png" alt=""></div>
+    <div class="cap">A wrong invoice total, caught before it reaches the books.</div>
+  </div>
+
+  <div class="oneline"><b>In one line</b>
+    <p>KnowledgeHub AI reads your clients' purchase bills (PDFs, scans and WhatsApp photos), checks every figure and every line against your rules, and gives your team one review screen where nothing goes out unapproved, with every correction recorded.</p>
+  </div>
+
+  <h2>The month-end problem</h2>
+  <ul>
+    <li><b>Bills arrive everywhere:</b> WhatsApp photos, emails, PDFs and paper, mostly at month-end.</li>
+    <li><b>Typed in by hand:</b> vendor, GSTIN, invoice number, every line and every tax amount, client after client.</li>
+    <li><b>Mistakes found late:</b> wrong totals, misread GSTINs, the wrong GST rate, the same bill entered twice.</li>
+    <li><b>Deadlines don't move:</b> GSTR-1 on the 11th, GSTR-3B on the 20th.</li>
+  </ul>
+  <div class="foot"><span>KnowledgeHub AI · Overview &amp; pilot proposal</span><span>1 / 4</span></div>
+</section>
+
+<!-- Page 2 -->
+<section class="page compact">
+  <h2 style="margin-top:0">How it works</h2>
+  <table>
+    <tr><th style="width:30mm">Step</th><th>What happens</th></tr>
+    <tr><td class="k">1 · Upload</td><td>PDFs, scans, DOCX and phone photos, many at once. A file uploaded twice is flagged straight away. Merge, split, keep pages or rotate without other software.</td></tr>
+    <tr><td class="k">2 · Read</td><td>Vendor and buyer with GSTINs, invoice number, date, taxable value, CGST/SGST/IGST, round-off, total, and every line item (HSN/SAC, qty, rate, GST %, amount). E-invoice QR codes are read exactly. No AI subscription needed.</td></tr>
+    <tr><td class="k">3 · Check</td><td>Totals, GST rates and split, line arithmetic, duplicates and your own rules per client, each as an error or a warning.</td></tr>
+    <tr><td class="k">4 · Review</td><td>Bill and data side by side. Unsure fields are marked "Please check", and a click shows where on the page each value came from.</td></tr>
+    <tr><td class="k">5 · Approve</td><td>Only bills without errors can be approved; others can be rejected with a reason. Every change is recorded.</td></tr>
+    <tr><td class="k">6 · Export</td><td>Approved bills to Excel, CSV or JSON, in your own saved column format, with a line-items sheet.</td></tr>
+  </table>
+
+  <h2>What it checks</h2>
+  <table>
+    <tr><th>Check</th><th>What it catches</th><th style="width:22mm">Default</th></tr>
+    <tr><td class="k">GSTIN is valid</td><td>Wrong format or check digit, e.g. OCR reading 0 as O</td><td><span class="tag err">Error</span></td></tr>
+    <tr><td class="k">Total adds up</td><td>Taxable value + tax + round-off ≠ total (<span class="rupee">₹</span>1 round-off allowed)</td><td><span class="tag err">Error</span></td></tr>
+    <tr><td class="k">Duplicate bill</td><td>Same vendor GSTIN and invoice number, even a PDF and a photo; the same file uploaded again</td><td><span class="tag err">Error</span></td></tr>
+    <tr><td class="k">Tax matches item rates</td><td>Tax charged ≠ each item's amount × its GST rate</td><td><span class="tag err">Error</span></td></tr>
+    <tr><td class="k">GST type and split</td><td>CGST ≠ SGST, parts not adding up, IGST on an intra-state supply</td><td><span class="tag warn">Warning</span></td></tr>
+    <tr><td class="k">Quantity × rate</td><td>A line whose quantity × rate (less discount) ≠ its amount</td><td><span class="tag warn">Warning</span></td></tr>
+    <tr><td class="k">Items add up</td><td>Line items not matching the taxable value</td><td><span class="tag warn">Warning</span></td></tr>
+    <tr><td class="k">Tax rate plausible</td><td>Tax above the expected share of the subtotal (28%)</td><td><span class="tag warn">Warning</span></td></tr>
+    <tr><td class="k">Billed to this client</td><td>Bills carrying another GSTIN than the client's</td><td><span class="tag opt">Optional</span></td></tr>
+    <tr><td class="k">Invoice date</td><td>Future dates, or bills older than a set number of days</td><td><span class="tag opt">Optional</span></td></tr>
+    <tr><td class="k">Large amount</td><td>Totals above your threshold</td><td><span class="tag opt">Optional</span></td></tr>
+    <tr><td class="k">Your own rules</td><td>If [field] [condition] [value] → error or warning, with your message</td><td><span class="tag opt">Optional</span></td></tr>
+  </table>
+  <div class="foot"><span>KnowledgeHub AI · Overview &amp; pilot proposal</span><span>2 / 4</span></div>
+</section>
+
+<!-- Page 3 -->
+<section class="page">
+  <h2 style="margin-top:0">Review only what needs a human</h2>
+  <div class="figure">
+    <div class="frame"><img class="shot" src="../screenshots/v2/v2-review-check.png" alt=""></div>
+    <div class="cap">Unsure fields say "Please check", and every value shows where on the page it was read.</div>
+  </div>
+
+  <div class="grid2" style="margin-top:6mm">
+    <div><div class="frame"><img class="shot" src="../screenshots/v2/v2-vendors.png" alt=""></div><div class="cap">Vendors: every supplier by GSTIN, with invoices and totals.</div></div>
+    <div><div class="frame"><img class="shot" src="../screenshots/v2/v2-export.png" alt=""></div><div class="cap">Export in your own columns, order and headings.</div></div>
+  </div>
+
+  <h2>Also included</h2>
+  <div class="grid2">
+    <div class="box"><h3>Vendor memory</h3><p>Each supplier's layout is learned from approved bills, so repeat vendors get faster to check.</p></div>
+    <div class="box"><h3>PDF tools</h3><p>Merge, one document per page, keep selected pages, rotate. Originals never change.</p></div>
+    <div class="box"><h3>Ask your documents</h3><p>Plain-language questions, answered only from the client's documents, with the source page.</p></div>
+    <div class="box"><h3>Your clients' data</h3><p>Each firm and client fully separated; roles for owner, admin and member; every login, correction, approval and export recorded. No formal security certification yet.</p></div>
+  </div>
+  <div class="foot"><span>KnowledgeHub AI · Overview &amp; pilot proposal</span><span>3 / 4</span></div>
+</section>
+
+<!-- Page 4 -->
+<section class="page">
+  <h2 style="margin-top:0">Founding-firm pilot proposal</h2>
+  <table>
+    <tr><td class="k" style="width:38mm">Duration</td><td>2 weeks</td></tr>
+    <tr><td class="k">Scope</td><td>Your real purchase bills, up to 300</td></tr>
+    <tr><td class="k">We do</td><td>Set up your clients, rules and team; support you in person in Surat</td></tr>
+    <tr><td class="k">Success means</td><td>Less time per bill than today (measured before the pilot starts), with accuracy reported field by field on your own bills</td></tr>
+    <tr><td class="k">You give</td><td>Weekly feedback, and a testimonial if it works</td></tr>
+    <tr><td class="k">Price</td><td><b style="color:var(--green)">No charge for founding firms</b></td></tr>
+  </table>
+  <div class="first"><b>First step</b><p>Share 50–100 of last month's purchase bills. We'll show you the results on your own data.</p></div>
+
+  <h2>What we're building next</h2>
+  <p class="muted" style="margin-bottom:3mm">You decide the order:</p>
+  <table>
+    <tr><td class="k" style="width:52mm">Tally export</td><td>Tally-importable purchase vouchers, with ledger mapping remembered per client.</td></tr>
+    <tr><td class="k">GSTR-2B reconciliation</td><td>Matched · amount differs · missing in 2B (credit at risk) · missing in books.</td></tr>
+    <tr><td class="k">Faster bill collection</td><td>WhatsApp and email inbox, a monthly checklist per client, reminders.</td></tr>
+  </table>
+
+  <h2>Contact</h2>
+  <div class="box contact">
+    <b style="font-size:13pt">Ganesh Rajput</b> · KnowledgeHub AI<br>
+    +91 90235 84367 (call or WhatsApp) · grt7045@gmail.com
+  </div>
+  <div class="foot"><span>KnowledgeHub AI · Overview &amp; pilot proposal</span><span>4 / 4</span></div>
+</section>
+
+</body>
+</html>
